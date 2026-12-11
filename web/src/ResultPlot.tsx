@@ -1,6 +1,14 @@
 import type { Plot, Point } from './lesson'
 
-export default function ResultPlot({ plot }: { plot: Plot }) {
+export default function ResultPlot({
+  plot,
+  referenceLabel = 'Reference',
+  trialLabel = 'Trial',
+}: {
+  plot: Plot
+  referenceLabel?: string
+  trialLabel?: string
+}) {
   const minX = plot.points[0][0]
   const maxX = plot.points[plot.points.length - 1][0]
   const maxY = Math.max(1, ...plot.points.map((p) => p[1]))
@@ -55,7 +63,8 @@ export default function ResultPlot({ plot }: { plot: Plot }) {
         </g>
       </svg>
       <figcaption>
-        <span className="legend-dot reference" /> Reference <span className="legend-dot trial" /> Trial
+        <span className="legend-dot reference" /> {referenceLabel} <span className="legend-dot trial" />{' '}
+        {trialLabel}
       </figcaption>
     </figure>
   )

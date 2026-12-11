@@ -1,4 +1,4 @@
-import { Blocks, Camera, FlaskConical, Search, SlidersHorizontal } from 'lucide-react'
+import { Blocks, Camera, FlaskConical, Lightbulb, Search, SlidersHorizontal, Sun } from 'lucide-react'
 
 export const modules = {
   explore: {
@@ -45,6 +45,46 @@ export const modules = {
 } as const
 
 export type Module = keyof typeof modules
+export const modelBenches = {
+  bulb: {
+    name: 'Electric bulb',
+    icon: Lightbulb,
+    rating: '6 V / 3 W',
+    description: 'Follow a tungsten filament from cold start to white heat.',
+  },
+  solar: {
+    name: 'Solar panel',
+    icon: Sun,
+    rating: '100 W DC',
+    description: 'Tilt the panel into the beam and test what limits its output.',
+  },
+} as const
+export type ModelBench = keyof typeof modelBenches
+export type BulbSettings = { volts: number; event: 'switch-on' | 'switch-off' }
+export type SolarSettings = {
+  irradiance: number
+  elevation: number
+  tilt: number
+  shade: number
+  cell_c: number
+}
+export type BulbReading = {
+  time: number
+  kelvin: number
+  ohms: number
+  amps: number
+  watts: number
+  glow: number
+}
+export type SolarReading = {
+  incidence: number
+  plane: number
+  effective: number
+  watts: number
+  curve: Point[]
+}
+export type BulbTrial = BulbSettings & { module: 'bulb'; sample: number }
+export type SolarTrial = SolarSettings & { module: 'solar' }
 export const route: Module[] = ['explore', 'lab', 'construct', 'what-if', 'investigate']
 export type Part = 'housing' | 'armature' | 'cap'
 export type Slots = [Part | null, Part | null, Part | null]
@@ -74,7 +114,13 @@ export type Diagnosis = {
   evidence: EvidenceId[]
 }
 export type Activity =
-  { module: 'explore'; principle: Principle } | Circuit | Assembly | Prediction | Diagnosis
+  | { module: 'explore'; principle: Principle }
+  | Circuit
+  | Assembly
+  | Prediction
+  | Diagnosis
+  | BulbTrial
+  | SolarTrial
 export type Point = [number, number]
 export interface Plot {
   x_label: string
@@ -99,6 +145,7 @@ export interface Attempt {
 export interface Progress {
   completed: Partial<Record<Module, Attempt>>
   latest: Partial<Record<Module, Attempt>>
+  models: Partial<Record<ModelBench, Attempt>>
   history: Attempt[]
   total: number
 }

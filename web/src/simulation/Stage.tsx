@@ -6,6 +6,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 export const VIEW = {
+  bulb: { width: 5.8, height: 4.02, targetY: 1.52, direction: [3.1, 2.5, 8] },
+  solar: { width: 7.25, height: 4.85, targetY: 1.35, direction: [4.3, 3.3, 8] },
   motor: { width: 6.9, height: 3.15, targetY: 1.05, direction: [4, 3.0, 8] },
   assembly: { width: 9.8, height: 5.9, targetY: 0.47, direction: [1.45, 8.4, 10] },
   circuit: { width: 8.2, height: 4.9, targetY: 0.45, direction: [1.65, 7.6, 9] },

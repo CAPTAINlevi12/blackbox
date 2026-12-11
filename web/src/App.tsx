@@ -13,11 +13,16 @@ import {
 } from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import ResultPlot from './ResultPlot'
+import ModelWorkbench from './ModelWorkbenches'
 import Simulation from './Simulation'
-import { message, modules, post, route } from './lesson'
-import type { Activity, Attempt, Module, Progress, Session, TrialProps } from './lesson'
+import { message, modelBenches, modules, post, route } from './lesson'
+import type { Activity, Attempt, ModelBench, Module, Progress, Session, TrialProps } from './lesson'
 
-type Page = 'overview' | Module
+type Page = 'overview' | Module | ModelBench
+const modelIds: ModelBench[] = ['bulb', 'solar']
+function isModel(id: string): id is ModelBench {
+  return id === 'bulb' || id === 'solar'
+}
 const workspaces = {
   explore: Explore,
   lab: Lab,
@@ -27,7 +32,7 @@ const workspaces = {
 }
 function currentPage(): Page {
   const name = window.location.hash.slice(1)
-  return route.includes(name as Module) ? (name as Module) : 'overview'
+  return isModel(name) ? name : route.includes(name as Module) ? (name as Module) : 'overview'
 }
 function accent(module: Module) {
   return { '--accent': modules[module].color } as CSSProperties
@@ -68,6 +73,16 @@ function Navigation({ page, progress }: { page: Page; progress?: Progress }) {
             </a>
           )
         })}
+        <div className="nav-label">Model benches</div>
+        {modelIds.map((id) => {
+          const { name, icon: Icon } = modelBenches[id]
+          return (
+            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>
+              <Icon size={18} />
+              <span>{name}</span>
+            </a>
+          )
+        })}
       </nav>
       <div className="sidebar-foot">
         <BookOpen size={17} />
@@ -83,6 +98,10 @@ function Navigation({ page, progress }: { page: Page; progress?: Progress }) {
 
 function trialSettings(activity: Activity): string {
   switch (activity.module) {
+    case 'bulb':
+      return `${activity.volts} V setting · ${activity.event === 'switch-on' ? 'switch on from 300 K' : 'open the switch from steady state'}.`
+    case 'solar':
+      return `${activity.tilt}° panel tilt, ${activity.elevation}° sun elevation, ${activity.irradiance} W/m² direct beam, ${activity.shade}% uniform shade, ${activity.cell_c} °C cells.`
     case 'explore':
       return `Selected principle: ${activity.principle}.`
     case 'lab':
@@ -108,13 +127,20 @@ function History({ progress }: { progress: Progress }) {
       ) : (
         <ol>
           {progress.history.map((a) => {
-            const info = modules[a.inputs.module]
+            const id = a.inputs.module
+            const info = isModel(id) ? modelBenches[id] : modules[id]
             return (
               <li key={a.id}>
                 <details>
                   <summary>
                     <span className="history-status">
-                      {a.result.passed ? <CheckCircle2 size={16} /> : <RotateCcw size={16} />}
+                      {isModel(id) ? (
+                        <ClipboardList size={16} />
+                      ) : a.result.passed ? (
+                        <CheckCircle2 size={16} />
+                      ) : (
+                        <RotateCcw size={16} />
+                      )}
                     </span>
                     <span>
                       <b>{a.result.headline}</b>
@@ -132,7 +158,15 @@ function History({ progress }: { progress: Progress }) {
                         {label}: <b>{value}</b>
                       </span>
                     ))}
-                    {a.result.plot && <ResultPlot plot={a.result.plot} />}
+                    {a.result.plot && (
+                      <ResultPlot
+                        plot={a.result.plot}
+                        referenceLabel={
+                          id === 'solar' ? 'Aimed at sun' : id === 'bulb' ? 'At switching' : 'Reference'
+                        }
+                        trialLabel={isModel(id) ? 'Saved reading' : 'Trial'}
+                      />
+                    )}
                   </div>
                 </details>
                 <a href={`#${a.inputs.module}`} aria-label={`Reopen ${info.name}`}>
@@ -151,6 +185,35 @@ function Overview({ progress }: { progress: Progress }) {
   const next = route.find((id) => !progress.completed[id])
   return (
     <>
+      <section className="bench-library" aria-label="Model library">
+        <div className="library-heading">
+          <div className="eyebrow">Model library</div>
+          <h2>Pick a model to test</h2>
+        </div>
+        <div className="library-models">
+          <a href="#what-if">
+            <Layers3 size={23} />
+            <div>
+              <strong>DC motor</strong>
+              <span>Voltage, load and shaft speed</span>
+            </div>
+            <ArrowRight size={15} />
+          </a>
+          {modelIds.map((id) => {
+            const { name, icon: Icon, rating } = modelBenches[id]
+            return (
+              <a key={id} href={`#${id}`}>
+                <Icon size={23} />
+                <div>
+                  <strong>{name}</strong>
+                  <span>{rating}</span>
+                </div>
+                <ArrowRight size={15} />
+              </a>
+            )
+          })}
+        </div>
+      </section>
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow">Connected lesson / 01</div>
@@ -160,7 +223,11 @@ function Overview({ progress }: { progress: Progress }) {
             the bench readings to work out why.
           </p>
           <a className="primary" href={`#${next ?? 'explore'}`}>
-            {next ? (progress.total ? 'Continue lesson' : 'Start with Explore') : 'Revisit the lesson'}
+            {next
+              ? Object.keys(progress.latest).length
+                ? 'Continue lesson'
+                : 'Start with Explore'
+              : 'Revisit the lesson'}
             <ArrowRight size={16} />
           </a>
           <a href="#what-if" className="demo-link">
@@ -345,9 +412,9 @@ export default function App() {
   const [bootError, setBootError] = useState('')
   const [reload, setReload] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [saveError, setSaveError] = useState<{ module: Module; text: string } | null>(null)
+  const [saveError, setSaveError] = useState<{ module: Activity['module']; text: string } | null>(null)
   const sending = useRef(false)
-  const retries = useRef(new Map<Module, { payload: string; id: string }>())
+  const retries = useRef(new Map<Activity['module'], { payload: string; id: string }>())
   useEffect(() => {
     const visit = () => {
       setPage(currentPage())
@@ -413,9 +480,16 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <div className="topline">
           <span>
-            Student workbench <i>/</i> DC motor
+            Student workbench <i>/</i>{' '}
+            {isModel(page)
+              ? modelBenches[page].name
+              : page === 'overview'
+                ? 'Model library'
+                : 'DC motor'}
           </span>
-          <span className="progress-chip">{count} / 5 complete</span>
+          <span className="progress-chip">
+            {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
+          </span>
         </div>
         {!session ? (
           <section className="panel boot">
@@ -429,6 +503,15 @@ export default function App() {
           </section>
         ) : page === 'overview' ? (
           <Overview progress={session.progress} />
+        ) : isModel(page) ? (
+          <ModelWorkbench
+            key={page}
+            id={page}
+            session={session}
+            busy={busy}
+            save={save}
+            error={saveError?.module === page ? saveError.text : ''}
+          />
         ) : (
           <Workspace
             key={page}

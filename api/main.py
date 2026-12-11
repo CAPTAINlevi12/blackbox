@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from . import storage
+from .energy import BulbSettings, SolarSettings, bulb_preview, solar_preview
 from .guide import MAX_IMAGE_BYTES, MIME_FORMAT, Gemini, GuideUnavailable, prepare_image
 from .lesson import (
     EVIDENCE,
@@ -99,6 +100,14 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     def submit(submission: Submission, learner: Learner, db: Db):
         attempt = storage.save_attempt(db, learner, submission)
         return {"attempt": attempt.public(), "progress": storage.progress(db, learner)}
+
+    @app.post("/api/models/bulb/preview")
+    def preview_bulb(settings: BulbSettings):
+        return bulb_preview(settings)
+
+    @app.post("/api/models/solar/preview")
+    def preview_solar(settings: SolarSettings):
+        return solar_preview(settings)
 
     @app.post("/api/hints/{module}")
     async def hint(module: Module, learner: Learner, db: Db):

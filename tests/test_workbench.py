@@ -1,5 +1,6 @@
 import io
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from uuid import uuid4
 
 import pytest
@@ -250,3 +251,89 @@ def test_motor_load_changes_preview_and_saved_prediction(client):
     assert stalled["value"] == 0 and stalled["drive"]["equilibrium_rpm"] < 0
     for invalid in [{"load_mnm": 0}, {"load_mnm": 121}, {"model": "resistor"}]:
         assert client.post("/api/what-if/preview", json=controls | invalid).status_code == 422
+
+
+LAMP = {"volts": 6, "event": "switch-on"}
+SUN = {"irradiance": 1000, "elevation": 45, "tilt": 45, "shade": 0, "cell_c": 25}
+
+
+def test_lamp_heating_cooling_and_nameplate(client):
+    trace = client.post("/api/models/bulb/preview", json=LAMP).json()["samples"]
+    assert trace[0]["time"] == 0 and trace[-1]["time"] == 5
+    assert trace[0]["amps"] == pytest.approx(7.17)
+    assert trace[-1]["watts"] == pytest.approx(3) and trace[-1]["ohms"] == pytest.approx(12)
+    assert trace[-1]["kelvin"] == pytest.approx(2700)
+    for prev, point in pairwise(trace):
+        assert point["time"] > prev["time"] and point["kelvin"] >= prev["kelvin"]
+        assert point["watts"] == pytest.approx(point["amps"] ** 2 * point["ohms"])
+    cooling = client.post("/api/models/bulb/preview", json=LAMP | {"event": "switch-off"}).json()[
+        "samples"
+    ]
+    assert all(p["amps"] == 0 and p["watts"] == 0 for p in cooling)
+    assert cooling[0]["kelvin"] == pytest.approx(2700)
+    assert all(a["kelvin"] >= b["kelvin"] >= 300 for a, b in pairwise(cooling))
+    no_power = client.post("/api/models/bulb/preview", json=LAMP | {"volts": 0}).json()["samples"]
+    assert all(p["amps"] == 0 and p["kelvin"] == pytest.approx(300) for p in no_power)
+    assert client.post("/api/session").json()["progress"]["total"] == 0
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({}, 100),
+        ({"tilt": 0}, 70.710678),
+        ({"irradiance": 0}, 0),
+        ({"shade": 100}, 0),
+        ({"elevation": 90, "tilt": 90}, 0),
+        ({"shade": 50, "cell_c": 50}, 45),
+        ({"cell_c": -10}, 114),
+    ],
+)
+def test_solar_angle_filter_and_temperature(client, change, expected):
+    controls = SUN | change
+    r = client.post("/api/models/solar/preview", json=controls)
+    r.raise_for_status()
+    reading = r.json()
+    assert reading["watts"] == pytest.approx(expected, abs=1e-5)
+    assert dict(reading["curve"])[controls["tilt"]] == reading["watts"]
+    assert dict(reading["curve"])[90 - controls["elevation"]] == max(p for _, p in reading["curve"])
+
+
+def test_model_notebook_roundtrip_does_not_complete_motor_activities(client):
+    trial(client, LAB).raise_for_status()
+    # Save a sample before the filament settles, not just a snapshot of the final temperature.
+    sample = 3
+    preview = client.post("/api/models/bulb/preview", json=LAMP).json()["samples"][sample]
+    lamp = trial(client, LAMP | {"module": "bulb", "sample": sample}).json()["attempt"]
+    assert lamp["result"]["readings"]["Current"] == f"{preview['amps']:.3f} A"
+    key = str(uuid4())
+    inputs = SUN | {"module": "solar", "shade": 50}
+    recorded = trial(client, inputs, key).json()["attempt"]
+    assert recorded["result"]["readings"]["DC output"] == "50.00 W"
+    assert trial(client, inputs, key).json()["attempt"]["id"] == recorded["id"]
+    assert trial(client, inputs | {"cell_c": 50}, key).status_code == 409
+    progress = client.post("/api/session").json()["progress"]
+    assert progress["total"] == 3 and set(progress["completed"]) == {"lab"}
+    assert (
+        set(progress["models"]) == {"solar", "bulb"}
+        and progress["models"]["bulb"]["inputs"]["sample"] == sample
+    )
+    assert [entry["inputs"]["module"] for entry in progress["history"]] == ["solar", "bulb", "lab"]
+    client.cookies.clear()
+    assert client.post("/api/session").json()["progress"]["models"] == {}
+
+
+@pytest.mark.parametrize(
+    ("route", "payload"),
+    [
+        ("bulb", LAMP | {"volts": 6.5}),
+        ("bulb", LAMP | {"event": "invalid"}),
+        ("solar", SUN | {"shade": -1}),
+        ("solar", SUN | {"tilt": 91}),
+        ("solar", SUN | {"cell_c": 90}),
+    ],
+)
+def test_energy_controls_reject_invalid_trials(client, route, payload):
+    assert client.post(f"/api/models/{route}/preview", json=payload).status_code == 422
+    assert trial(client, payload | {"module": route}).status_code == 422
+    assert trial(client, LAMP | {"module": "bulb", "sample": 1000}).status_code == 422

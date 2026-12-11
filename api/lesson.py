@@ -5,16 +5,15 @@ from math import pi
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
+
+from .energy import BulbTrial, SolarTrial, bulb_result, solar_result
+from .records import Input, Plot, Result
 
 Module = Literal["explore", "lab", "construct", "what-if", "investigate"]
 Part = Literal["housing", "armature", "cap"]
 EvidenceId = Literal["supply", "current", "lead-a", "lead-b"]
 Direction = Literal["rise", "fall", "same"]
-
-
-class Input(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class Observation(Input):
@@ -86,29 +85,14 @@ class Diagnosis(Input):
 
 
 Activity = Annotated[
-    Observation | Circuit | Assembly | Prediction | Diagnosis, Field(discriminator="module")
+    Observation | Circuit | Assembly | Prediction | Diagnosis | BulbTrial | SolarTrial,
+    Field(discriminator="module"),
 ]
 
 
 class Submission(Input):
     request_id: UUID
     activity: Activity
-
-
-class Plot(BaseModel):
-    x_label: str
-    y_label: str
-    points: list[tuple[float, float]]
-    baseline: tuple[float, float]
-    trial: tuple[float, float]
-
-
-class Result(BaseModel):
-    passed: bool
-    headline: str
-    detail: str
-    readings: dict[str, str] = Field(default_factory=dict)
-    plot: Plot | None = None
 
 
 EVIDENCE = [
@@ -286,6 +270,10 @@ def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
 
 
 def evaluate(activity: Activity, reference_voltage: float = 6.0) -> Result:
+    if isinstance(activity, BulbTrial):
+        return bulb_result(activity)
+    if isinstance(activity, SolarTrial):
+        return solar_result(activity)
     if isinstance(activity, Observation):
         passed = activity.principle == "electromagnetism"
         return Result(

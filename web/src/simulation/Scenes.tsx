@@ -8,6 +8,7 @@ import { usePreview } from '../usePreview'
 import Stage from './Stage'
 import { parts, type SimulationProps, type ModelPreview } from './types'
 import type { Part } from '../lesson'
+import { BulbScene, SolarScene } from './EnergyScenes'
 
 function FittedMotor({ initialVolts, exit }: { initialVolts: number; exit: () => void }) {
   const [volts, setVolts] = useState(initialVolts)
@@ -107,6 +108,26 @@ function Specimen(props: Extract<SimulationProps, { kind: 'explore' | 'overview'
 }
 
 export default function Scenes(props: SimulationProps) {
+  if (props.kind === 'bulb')
+    return (
+      <Stage
+        title="3D · Filament lamp"
+        view="bulb"
+        hint="Tap the rocker to start the other switching experiment. Lift the glass to inspect the coiled filament."
+      >
+        <BulbScene {...props} />
+      </Stage>
+    )
+  if (props.kind === 'solar')
+    return (
+      <Stage
+        title="3D · Photovoltaic bench"
+        view="solar"
+        hint="Drag the orange handle up or down to tilt the panel. Tap the sun to aim the panel straight into the beam."
+      >
+        <SolarScene {...props} />
+      </Stage>
+    )
   if (props.kind === 'overview' || props.kind === 'explore') return <Specimen {...props} />
   if (props.kind === 'construct') {
     if (props.running) return <FittedMotor initialVolts={props.testVolts} exit={props.onStop} />

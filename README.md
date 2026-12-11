@@ -2,7 +2,16 @@
 
 **Don’t just learn it. Experience it. Break it. Build it. Understand it.**
 
-BLACKBOX is an experiential learning workspace. The first playable lesson follows a brushed DC motor through five activities. A shared notebook records the learner’s inputs, measurements and feedback. A successful Lab trial supplies the reference voltage in What If?, so changing a circuit in one activity changes what the learner compares in the next.
+BLACKBOX is an experiential learning workspace with three selectable 3D models: a brushed DC motor, a tungsten light bulb and a silicon solar panel. The motor has a five-activity learning path; the bulb and panel have standalone experiments. All three use the same learner notebook. A successful motor Lab trial supplies the reference voltage in What If?.
+
+### Model benches
+
+| Bench | Try this experiment |
+| --- | --- |
+| [Electric bulb](http://localhost:8174/#bulb) | At **6 V**, inspect the first and last samples of the five-second cold start. The current falls from **7.17 A to 0.50 A** as resistance rises. Switch off from hot to see light and temperature decay after current reaches zero. Lift the glass, inspect the coil, slow or scrub the recording and save a specific sample. |
+| [Solar panel](http://localhost:8174/#solar) | Aim the module at a **1,000 W/m²** direct beam with **25 °C** cells: it produces **100 W DC** in this model. Pin that measurement, set the uniform shade filter to **50%**, then raise the cells to **50 °C**: the model gives **45 W**. Drag the orange tilt handle, inspect the angular power curve and save the setup. |
+
+### DC motor lesson
 
 | Activity | Try it in this build |
 | --- | --- |
@@ -43,13 +52,17 @@ For frontend development, run the API command above with `--reload`, then run `n
 - **Motor stand:** `I = (V − Kω)/R`, `J·dω/dt = K·I − τload`, with `R = 2 Ω`, `K = 0.02` in SI units and `J = 0.0002 kg·m²` including the flywheel. The non-reversing shaft accepts 1–120 mN·m of constant opposing torque; the original lesson corresponds to 10 mN·m. Powered steps use the analytic first-order response. Opening the supply sets current to zero and the load slows the shaft to rest. The ideal connected supply can absorb current during deceleration. The animation is slowed 60×; the meters use model time. Winding inductance, thermal limits and switching transients are omitted. The voltage reference is the last successful Lab trial or 6 V.
 - **Voltmeter:** An ideal high-impedance meter resolves `V(red) − V(black)` from the current circuit topology and known voltage drops. At 5 V with a 330 Ω resistor and a forward LED, the resistor reads 3.00 V and the LED reads 2.00 V. Swapping probes negates the reading. The meter distinguishes an undefined floating measurement from a measured zero.
 - **Resistor prediction:** At 12 V, a change from 20 Ω to 40 Ω reduces current from 600 mA to 300 mA. The graph is computed from Ohm’s law.
-- **Investigation:** The case uses predefined readings and a deterministic evidence rubric. The assembly is a three-part, three-station exercise. This build covers one lesson; additional domains, general-purpose simulations and classroom management are future work.
+- **Investigation:** The motor case uses predefined readings and a deterministic evidence rubric. The assembly is a three-part, three-station exercise. Bulb and solar measurements appear in the notebook without awarding motor lesson completion.
+- **Filament bulb:** An ideal 6 V / 3 W teaching lamp is calibrated to 2,700 K at its rated point. Resistance is interpolated from selected tungsten `R(T)/R(300 K)` values. A lumped heat balance integrates electrical heating `V²/R(T)`, net thermal radiation proportional to `T⁴ − Troom⁴` and conduction proportional to `T − Troom`. The illustrative heat capacity is 0.0006 J/K; rated losses are split 90% radiation and 10% conduction. The supply has zero internal resistance, so its simulated cold-start surge is not a measured peak for a particular commercial bulb. Glow uses relative spectral radiance as a visual cue, not calibrated lumens. Each switching experiment starts from its stated initial condition.
+- **Solar panel:** Maximum available DC power follows the PVWatts v5 equation, with an illustrative 100 W rating at 1,000 W/m² and 25 °C and a −0.4%/°C power coefficient. Effective irradiance is the direct-normal beam multiplied by the incidence cosine and uniform-filter transmission. Sun and panel share an azimuth. Cell temperature is an independent input; diffuse/reflected irradiance, detailed reflection losses, partial-cell shading, bypass diodes and inverters are outside this experiment.
 
 ### References for the instruments
 
 - [PhET: Circuit Construction Kit DC, Virtual Lab](https://phet.colorado.edu/sims/html/circuit-construction-kit-dc-virtual-lab/latest/circuit-construction-kit-dc-virtual-lab_en.html) — placing measurement tools in the same workspace as the circuit.
 - [Fluke: Measuring DC voltage](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-measure-dc-voltage-with-a-digital-multimeter) — COM/V probe placement and reversed-polarity readings.
 - [University of Michigan CTMS: Motor Speed, System Modeling](https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&section=SystemModeling) — torque/current and back-EMF/speed relationships. The constants and simplifications above are specific to this teaching model.
+- [Texas Christian University: Stefan–Boltzmann Law, table 1](https://personal.tcu.edu/ystrzhemechn/classes/2010/summer/Labs/lab22.htm) — tungsten resistance as a function of temperature; [American Journal of Physics lamp experiment](https://pubs.aip.org/ajp/article/81/7/512/1057555) — radiative and approximately linear thermal losses.
+- [pvlib: PVWatts DC model](https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.pvsystem.pvwatts_dc.html) and [Sandia PVPMC: plane-of-array beam](https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/plane-of-array-poa-irradiance/calculating-poa-irradiance/poa-beam/) — irradiance, cell temperature and beam projection.
 
 ## Verify and navigate the code
 
@@ -58,4 +71,4 @@ uv run --frozen pytest -q
 npm --prefix web run build
 ```
 
-`api/lesson.py` holds the models, evidence and grading. `api/storage.py` stores learners and trials. `api/guide.py` handles the optional Gemini call, while `api/main.py` exposes the endpoints. The Three.js / React Three Fiber scenes live in `web/src/simulation/`; their component state also drives the keyboard controls and notebook submissions. The tests cover model boundaries, preview readings, the linked path, browser isolation, concurrent retries and image handling.
+`api/lesson.py` holds the motor activities, evidence and grading. `api/energy.py` calculates lamp recordings and solar output. `api/storage.py` stores learners and trials. `api/guide.py` handles optional Gemini assistance, while `api/main.py` exposes the endpoints. The Three.js / React Three Fiber scenes live in `web/src/simulation/`; their state also drives the keyboard controls and notebook submissions.

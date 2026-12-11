@@ -1,4 +1,4 @@
-import type { Circuit, EvidenceId, Part, Slots, Terminal } from '../lesson'
+import type { BulbReading, Circuit, EvidenceId, Part, Slots, SolarSettings, Terminal } from '../lesson'
 
 export const parts = {
   housing: {
@@ -47,6 +47,23 @@ export interface ProbePair {
 }
 
 export type SimulationProps =
+  | {
+      kind: 'bulb'
+      volts: number
+      powered: boolean
+      reading: BulbReading | null
+      glass: boolean
+      onPower: () => void
+      onPart: (part: 'filament' | 'glass' | 'base') => void
+    }
+  | {
+      kind: 'solar'
+      settings: SolarSettings
+      watts: number | null
+      onTilt: (value: number) => void
+      onAlign: () => void
+      onPart: (part: 'cells' | 'frame' | 'junction') => void
+    }
   | { kind: 'overview' }
   | { kind: 'explore'; selected: Part; onSelect: (part: Part) => void }
   | {

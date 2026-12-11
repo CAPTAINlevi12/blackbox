@@ -111,17 +111,26 @@ def progress(db: Session, learner: Learner) -> dict:
         .where((ranked.c.position <= 12) | (ranked.c.in_group == 1))
         .order_by(ranked.c.position)
     )
-    latest, completed = {}, {}
+    latest, completed, models = {}, {}, {}
     history = []
     total = 0
     for attempt, position, total in rows:
         entry = attempt.public()
-        latest.setdefault(attempt.module, entry)
-        if attempt.passed:
-            completed.setdefault(attempt.module, entry)
+        if attempt.module in ("bulb", "solar"):
+            models.setdefault(attempt.module, entry)
+        else:
+            latest.setdefault(attempt.module, entry)
+            if attempt.passed:
+                completed.setdefault(attempt.module, entry)
         if position <= 12:
             history.append(entry)
-    return {"latest": latest, "completed": completed, "history": history, "total": total}
+    return {
+        "latest": latest,
+        "completed": completed,
+        "models": models,
+        "history": history,
+        "total": total,
+    }
 
 
 def save_attempt(db: Session, learner: Learner, submission: Submission) -> Attempt:
