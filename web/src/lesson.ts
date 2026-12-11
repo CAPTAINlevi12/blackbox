@@ -252,9 +252,26 @@ export interface Evidence {
   note: string
 }
 export interface Session {
+  user: AccountUser | null
+  profile: string
   progress: Progress
   evidence: Evidence[]
   gemini: boolean
+}
+export interface AccountUser {
+  email: string
+  name: string
+  verified: boolean
+}
+
+let activeProfile: string | undefined
+export function setActiveProfile(profile: string | undefined) {
+  activeProfile = profile
+}
+
+export async function openWorkspace(signal: AbortSignal): Promise<Session> {
+  const open = () => post<Session>('session', undefined, signal)
+  return await (navigator.locks ? navigator.locks.request('blackbox-profile', open) : open())
 }
 export interface TrialProps {
   session: Session
@@ -268,12 +285,21 @@ export async function post<T>(path: string, value?: unknown, signal?: AbortSigna
     method: 'POST',
     credentials: 'same-origin',
     signal,
-    headers: value === undefined ? {} : { 'Content-Type': binary ? value.type : 'application/json' },
+    headers: {
+      ...(value === undefined ? {} : { 'Content-Type': binary ? value.type : 'application/json' }),
+      ...(activeProfile &&
+      (path === 'attempts' ||
+        path === 'feedback' ||
+        path.startsWith('hints/') ||
+        path === 'explore/image')
+        ? { 'X-Blackbox-Profile': activeProfile }
+        : {}),
+    },
     body: value === undefined ? undefined : binary ? value : JSON.stringify(value),
   })
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
-    if (response.status === 401)
+    if (response.status === 401 && !path.startsWith('auth/'))
       throw new Error('Your learner session has expired. Reload this page to start again.')
     throw new Error(
       typeof error.detail === 'string'

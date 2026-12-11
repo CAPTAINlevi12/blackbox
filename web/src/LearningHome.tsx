@@ -237,10 +237,12 @@ export default function LearningHome({
   progress,
   notebook,
   feedback,
+  account,
 }: {
   progress?: Progress
   notebook: ReactNode
   feedback: ReactNode
+  account: ReactNode
 }) {
   const [topic, setTopic] = useState<Topic>('all')
   const [query, setQuery] = useState('')
@@ -272,7 +274,8 @@ export default function LearningHome({
     )
     home.current.querySelectorAll('[data-reveal=""]').forEach((el) => {
       // What is already on screen stays readable immediately. Animate only subsequent arrivals.
-      if (el.getBoundingClientRect().top < window.innerHeight - 12) el.setAttribute('data-reveal', 'ready')
+      if (el.getBoundingClientRect().top < window.innerHeight - 12)
+        el.setAttribute('data-reveal', 'ready')
       else observer.observe(el)
     })
     return () => observer.disconnect()
@@ -329,6 +332,7 @@ export default function LearningHome({
               Notebook{progress && progress.total > 0 && <b>{progress.total}</b>}
             </button>
             {feedback}
+            {account}
           </nav>
         </div>
       </header>

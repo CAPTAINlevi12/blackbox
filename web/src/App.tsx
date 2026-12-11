@@ -10,6 +10,7 @@ import {
   Layers3,
   Lightbulb,
   RotateCcw,
+  UserRound,
 } from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import Feedback from './Feedback'
@@ -18,7 +19,19 @@ import ResultPlot from './ResultPlot'
 import ModelWorkbench from './ModelWorkbenches'
 import MechanicsWorkbench from './MechanicsWorkbenches'
 import LearningHome from './LearningHome'
-import { isModel, message, modelBenches, modelIds, modules, pageName, post, route } from './lesson'
+import {
+  isModel,
+  message,
+  modelBenches,
+  modelIds,
+  modules,
+  openWorkspace,
+  pageName,
+  post,
+  route,
+  setActiveProfile,
+} from './lesson'
+import { authHref } from './accountRoutes'
 import type { Activity, Attempt, Module, Page, Progress, Session, TrialProps } from './lesson'
 
 const workspaces = {
@@ -348,19 +361,48 @@ export default function App() {
   useEffect(() => {
     const ctl = new AbortController()
     setBootError('')
-    const open = () => post<Session>('session', undefined, ctl.signal)
-    // The first two tabs must not mint competing profiles for the same browser.
     async function load() {
       try {
-        const data = await (navigator.locks ? navigator.locks.request('blackbox-profile', open) : open())
-        if (!ctl.signal.aborted) setSession(data)
+        const data = await openWorkspace(ctl.signal)
+        if (!ctl.signal.aborted) {
+          setActiveProfile(data.profile)
+          setSession(data)
+        }
       } catch (e) {
         if (!ctl.signal.aborted) setBootError(message(e))
       }
     }
     void load()
-    return () => ctl.abort()
+    return () => {
+      ctl.abort()
+      setActiveProfile(undefined)
+    }
   }, [reload])
+
+  useEffect(() => {
+    if (!session) return
+    const controller = new AbortController()
+    async function recheck() {
+      if (document.hidden) return
+      try {
+        const response = await fetch('/api/auth/me', { cache: 'no-store', signal: controller.signal })
+        if (!response.ok) return
+        const identity = await response.json()
+        if (
+          !controller.signal.aborted &&
+          (identity.user?.email ?? null) !== (session?.user?.email ?? null)
+        )
+          window.location.reload()
+      } catch {
+        /* A temporary offline period does not discard local work. */
+      }
+    }
+    document.addEventListener('visibilitychange', recheck)
+    return () => {
+      controller.abort()
+      document.removeEventListener('visibilitychange', recheck)
+    }
+  }, [session?.user?.email, Boolean(session)])
 
   async function save(activity: Activity) {
     if (sending.current) return
@@ -387,95 +429,104 @@ export default function App() {
   }
   const count = Object.keys(session?.progress.completed ?? {}).length
   const feedbackSlot = <span ref={setFeedbackHost} />
-  const content = page === 'overview' ? (
-    <LearningHome
-      progress={session?.progress}
-      feedback={feedbackSlot}
-      notebook={
-        session ? (
-          <History progress={session.progress} />
-        ) : (
-          <section className="panel history">
-            <h2>Lab notebook</h2>
-            <p role="status">{bootError || 'Loading your learning record…'}</p>
-            {bootError && (
-              <button type="button" className="secondary" onClick={() => setReload((n) => n + 1)}>
-                Retry connection
-              </button>
-            )}
-          </section>
-        )
-      }
-    />
-  ) : (
-    <div className="shell">
-      <a
-        className="skip"
-        href="#main"
-        onClick={(e) => {
-          e.preventDefault()
-          document.getElementById('main')?.focus()
-        }}
-      >
-        Skip to workspace
-      </a>
-      <Navigation page={page} progress={session?.progress} />
-      <main id="main" tabIndex={-1}>
-        <div className="topline">
-          <span>
-            Student workbench <i>/</i> {isModel(page) ? modelBenches[page].name : 'DC motor'}
-          </span>
-          <div className="topline-actions">
-            <span className="progress-chip">
-              {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
-            </span>
-            {feedbackSlot}
-          </div>
-        </div>
-        {!session ? (
-          <section className="panel boot">
-            <h1>Opening your workbench</h1>
-            <p role="status">{bootError || 'Loading your learning record…'}</p>
-            {bootError && (
-              <button className="secondary" onClick={() => setReload((n) => n + 1)}>
-                Retry connection
-              </button>
-            )}
-          </section>
-        ) : page === 'gears' || page === 'pendulum' || page === 'hydraulics' ? (
-          <MechanicsWorkbench
-            key={page}
-            id={page}
-            session={session}
-            busy={busy}
-            save={save}
-            error={saveError?.module === page ? saveError.text : ''}
-          />
-        ) : isModel(page) ? (
-          <ModelWorkbench
-            key={page}
-            id={page}
-            session={session}
-            busy={busy}
-            save={save}
-            error={saveError?.module === page ? saveError.text : ''}
-          />
-        ) : (
-          <Workspace
-            key={page}
-            module={page}
-            session={session}
-            save={save}
-            busy={busy}
-            error={saveError?.module === page ? saveError.text : ''}
-          />
-        )}
-        <footer>
-          BLACKBOX <span>Don’t just learn it. Experience it.</span>
-        </footer>
-      </main>
-    </div>
+  const accountLink = (
+    <a className="account-entry" href={authHref(session?.user ? 'account' : 'sign-in', page)}>
+      <UserRound size={15} aria-hidden="true" />
+      {session?.user ? 'My account' : 'Sign in'}
+    </a>
   )
+  const content =
+    page === 'overview' ? (
+      <LearningHome
+        progress={session?.progress}
+        feedback={feedbackSlot}
+        account={accountLink}
+        notebook={
+          session ? (
+            <History progress={session.progress} />
+          ) : (
+            <section className="panel history">
+              <h2>Lab notebook</h2>
+              <p role="status">{bootError || 'Loading your learning record…'}</p>
+              {bootError && (
+                <button type="button" className="secondary" onClick={() => setReload((n) => n + 1)}>
+                  Retry connection
+                </button>
+              )}
+            </section>
+          )
+        }
+      />
+    ) : (
+      <div className="shell">
+        <a
+          className="skip"
+          href="#main"
+          onClick={(e) => {
+            e.preventDefault()
+            document.getElementById('main')?.focus()
+          }}
+        >
+          Skip to workspace
+        </a>
+        <Navigation page={page} progress={session?.progress} />
+        <main id="main" tabIndex={-1}>
+          <div className="topline">
+            <span>
+              Student workbench <i>/</i> {isModel(page) ? modelBenches[page].name : 'DC motor'}
+            </span>
+            <div className="topline-actions">
+              <span className="progress-chip">
+                {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
+              </span>
+              {feedbackSlot}
+              {accountLink}
+            </div>
+          </div>
+          {!session ? (
+            <section className="panel boot">
+              <h1>Opening your workbench</h1>
+              <p role="status">{bootError || 'Loading your learning record…'}</p>
+              {bootError && (
+                <button className="secondary" onClick={() => setReload((n) => n + 1)}>
+                  Retry connection
+                </button>
+              )}
+            </section>
+          ) : page === 'gears' || page === 'pendulum' || page === 'hydraulics' ? (
+            <MechanicsWorkbench
+              key={page}
+              id={page}
+              session={session}
+              busy={busy}
+              save={save}
+              error={saveError?.module === page ? saveError.text : ''}
+            />
+          ) : isModel(page) ? (
+            <ModelWorkbench
+              key={page}
+              id={page}
+              session={session}
+              busy={busy}
+              save={save}
+              error={saveError?.module === page ? saveError.text : ''}
+            />
+          ) : (
+            <Workspace
+              key={page}
+              module={page}
+              session={session}
+              save={save}
+              busy={busy}
+              error={saveError?.module === page ? saveError.text : ''}
+            />
+          )}
+          <footer>
+            BLACKBOX <span>Don’t just learn it. Experience it.</span>
+          </footer>
+        </main>
+      </div>
+    )
   return (
     <>
       {content}

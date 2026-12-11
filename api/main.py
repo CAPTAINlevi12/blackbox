@@ -1,14 +1,14 @@
-from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from . import feedback, storage
+from . import auth, feedback, storage
+from .auth import Db
+from .auth_mail import AccountMail
 from .energy import BulbSettings, SolarSettings, bulb_preview, solar_preview
 from .guide import MAX_IMAGE_BYTES, MIME_FORMAT, Gemini, GuideUnavailable, prepare_image
 from .lesson import (
@@ -32,28 +32,12 @@ from .mechanics import (
     pendulum_preview,
 )
 
-COOKIE = "blackbox_learner"
+Learner = Annotated[storage.Learner, Depends(auth.require_learner)]
 
 
-def connect(request: Request) -> Iterator[Session]:
-    with Session(request.app.state.engine, expire_on_commit=False) as db:
-        yield db
-
-
-Db = Annotated[Session, Depends(connect)]
-
-
-def require_learner(request: Request, db: Db) -> storage.Learner:
-    learner = storage.learner_for(db, request.cookies.get(COOKIE))
-    if learner is None:
-        raise HTTPException(401, "Open the workspace to start a learner session.")
-    return learner
-
-
-Learner = Annotated[storage.Learner, Depends(require_learner)]
-
-
-def create_app(database_url: str | None = None, guide: Gemini | None = None) -> FastAPI:
+def create_app(
+    database_url: str | None = None, guide: Gemini | None = None, mail: AccountMail | None = None
+) -> FastAPI:
     tutor = guide if guide is not None else Gemini()
 
     @asynccontextmanager
@@ -67,6 +51,7 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
             engine.dispose()
 
     app = FastAPI(title="BLACKBOX workbench", version="0.1.0", lifespan=lifespan)
+    auth.install(app, mail if mail is not None else AccountMail.configured())
 
     @app.get("/api/health")
     def health():
@@ -74,19 +59,10 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
 
     @app.post("/api/session")
     def session(request: Request, response: Response, db: Db):
-        learner = storage.learner_for(db, request.cookies.get(COOKIE))
-        if learner is None:
-            learner, token = storage.new_learner(db)
-            response.set_cookie(
-                COOKIE,
-                token,
-                max_age=180 * 24 * 3600,
-                httponly=True,
-                samesite="strict",
-                secure=request.url.scheme == "https",
-                path="/api",
-            )
+        learner, account = auth.open_profile(request, response, db)
         return {
+            "user": account.public() if account else None,
+            "profile": auth.profile_key(learner),
             "progress": storage.progress(db, learner),
             "evidence": EVIDENCE,
             "gemini": bool(tutor.key),
