@@ -37,6 +37,18 @@ For frontend development, run the API command above with `--reload`, then run `n
 - **Images:** Opening the camera requests local permission. Capturing a still or choosing a file only previews it; **Analyse this image** explicitly sends that still to Gemini. The API validates images, bounds upload size and dimensions, re-encodes them and does not save image data in the notebook. Closing the camera or leaving Explore stops the camera tracks. Camera access needs localhost or HTTPS.
 - **Hints:** Each module has a local field-guide hint. When configured, Gemini can offer a contextual hint using the module and last trial outcome. Without a key or if Gemini is unavailable, the guide uses the local hint. AI responses never calculate readings, grade attempts or award completion.
 
+## Workbench feedback
+
+Use **Feedback** from the overview or any activity to rate the experience, suggest an idea or report a problem. The report includes the page where the form was opened. The form asks for no name or email, and it does not include notebook trials.
+
+To review submissions, run this on the server from the repository root:
+
+```sh
+uv run --frozen python -m api.feedback
+```
+
+The command prints one JSON object per report, with the receipt ID, date, page, category, rating and comment. Use the same `DATABASE_URL` as the app if you run it with PostgreSQL (and include `--extra postgres`).
+
 ## Models and exercise scope
 
 - **LED bench:** Ideal wires and supply, one series resistor, a fixed 2 V forward LED drop, no reverse current. An open wire gives zero current. At 5 V and 330 Ω the closed forward circuit reads about **9.09 mA**.

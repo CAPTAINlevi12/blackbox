@@ -12,6 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
+import Feedback from './Feedback'
 import ResultPlot from './ResultPlot'
 import Simulation from './Simulation'
 import { message, modules, post, route } from './lesson'
@@ -412,7 +413,10 @@ export default function App() {
           <span>
             Student workbench <i>/</i> DC motor
           </span>
-          <span className="progress-chip">{count} / 5 complete</span>
+          <div className="topline-actions">
+            <span className="progress-chip">{count} / 5 complete</span>
+            {session && <Feedback page={page} />}
+          </div>
         </div>
         {!session ? (
           <section className="panel boot">
