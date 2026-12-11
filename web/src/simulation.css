@@ -67,9 +67,6 @@
 .sim-surface canvas {
   touch-action: none;
 }
-.hero-art .sim-surface {
-  height: clamp(180px, 16.5vw, 250px);
-}
 .sim-tools {
   flex-wrap: wrap;
   border-top: 1px solid #d5e1e7;

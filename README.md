@@ -4,6 +4,8 @@
 
 BLACKBOX is an experiential learning workspace with six selectable 3D objects: a DC motor, filament bulb, solar panel, pendulum, gear train and hydraulic lift. The motor has a five-activity learning path; the other objects have standalone experiments. All six share the learner notebook.
 
+The [learning studio](http://localhost:8174/) opens with a topic chooser, a full-width animated preview and a searchable catalogue. Scroll to reveal the experiments, or swipe, drag, or use the slider to browse the five motor activities. Motion can be paused and respects the device’s reduced-motion preference. Returning learners can reopen their last saved activity or continue the motor path at its first unfinished step.
+
 ### Model benches
 
 | Bench | Try this experiment |

@@ -7,7 +7,6 @@ import DriveBench from './DriveBench'
 import { usePreview } from '../usePreview'
 import Stage from './Stage'
 import { parts, type SimulationProps, type ModelPreview } from './types'
-import type { Part } from '../lesson'
 import { BulbScene, SolarScene } from './EnergyScenes'
 import { SwingStage, GearStage, LiftStage } from './MechanicsScenes'
 
@@ -38,14 +37,11 @@ function FittedMotor({ initialVolts, exit }: { initialVolts: number; exit: () =>
   )
 }
 
-function Specimen(props: Extract<SimulationProps, { kind: 'explore' | 'overview' }>) {
-  const [localPart, setLocalPart] = useState<Part>('housing')
-  const [separation, setSeparation] = useState(props.kind === 'explore' ? 1.14 : 0)
+function Specimen({ selected, onSelect }: Extract<SimulationProps, { kind: 'explore' }>) {
+  const [separation, setSeparation] = useState(1.14)
   const exploded = separation > 0
   const [handAngle, setHandAngle] = useState(0)
   const [spinning, setSpinning] = useState(false)
-  const selected = props.kind === 'explore' ? props.selected : localPart
-  const select = props.kind === 'explore' ? props.onSelect : setLocalPart
   return (
     <Stage
       title="3D · Motor cutaway"
@@ -60,36 +56,34 @@ function Specimen(props: Extract<SimulationProps, { kind: 'explore' | 'overview'
             <UnfoldHorizontal size={15} />
             {exploded ? 'Bring parts together' : 'Explode motor'}
           </button>
-          {props.kind === 'explore' && (
-            <div className="specimen-sliders">
-              <label>
-                Part separation{' '}
-                <input
-                  aria-label="Part separation"
-                  type="range"
-                  min={0}
-                  max={1.14}
-                  step={0.01}
-                  value={separation}
-                  onChange={(e) => setSeparation(+e.target.value)}
-                />
-              </label>
-              <label>
-                Turn shaft by hand{' '}
-                <input
-                  aria-label="Turn shaft by hand"
-                  type="range"
-                  min={0}
-                  max={360}
-                  value={handAngle}
-                  onChange={(e) => {
-                    setSpinning(false)
-                    setHandAngle(+e.target.value)
-                  }}
-                />
-              </label>
-            </div>
-          )}
+          <div className="specimen-sliders">
+            <label>
+              Part separation{' '}
+              <input
+                aria-label="Part separation"
+                type="range"
+                min={0}
+                max={1.14}
+                step={0.01}
+                value={separation}
+                onChange={(e) => setSeparation(+e.target.value)}
+              />
+            </label>
+            <label>
+              Turn shaft by hand{' '}
+              <input
+                aria-label="Turn shaft by hand"
+                type="range"
+                min={0}
+                max={360}
+                value={handAngle}
+                onChange={(e) => {
+                  setSpinning(false)
+                  setHandAngle(+e.target.value)
+                }}
+              />
+            </label>
+          </div>
           <button type="button" aria-pressed={spinning} onClick={() => setSpinning(!spinning)}>
             {spinning ? <Pause size={14} /> : <Play size={14} />}{' '}
             {spinning ? 'Pause rotor' : 'Turn rotor'}
@@ -102,7 +96,7 @@ function Specimen(props: Extract<SimulationProps, { kind: 'explore' | 'overview'
         separation={separation}
         handAngle={(handAngle * Math.PI) / 180}
         selected={selected}
-        onSelect={select}
+        onSelect={onSelect}
       />
     </Stage>
   )
@@ -132,7 +126,7 @@ export default function Scenes(props: SimulationProps) {
         <SolarScene {...props} />
       </Stage>
     )
-  if (props.kind === 'overview' || props.kind === 'explore') return <Specimen {...props} />
+  if (props.kind === 'explore') return <Specimen {...props} />
   if (props.kind === 'construct') {
     if (props.running) return <FittedMotor initialVolts={props.testVolts} exit={props.onStop} />
     return (

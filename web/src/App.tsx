@@ -15,7 +15,7 @@ import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import ResultPlot from './ResultPlot'
 import ModelWorkbench from './ModelWorkbenches'
 import MechanicsWorkbench from './MechanicsWorkbenches'
-import Simulation from './Simulation'
+import LearningHome from './LearningHome'
 import { message, modelBenches, modules, post, route } from './lesson'
 import type { Activity, Attempt, ModelBench, Module, Progress, Session, TrialProps } from './lesson'
 
@@ -188,93 +188,6 @@ function History({ progress }: { progress: Progress }) {
   )
 }
 
-function Overview({ progress }: { progress: Progress }) {
-  const next = route.find((id) => !progress.completed[id])
-  return (
-    <>
-      <section className="bench-library" aria-label="Model library">
-        <div className="library-heading">
-          <div className="eyebrow">Model library</div>
-          <h2>Pick a model to test</h2>
-        </div>
-        <div className="library-models">
-          <a href="#what-if">
-            <Layers3 size={23} />
-            <div>
-              <strong>DC motor</strong>
-              <span>Voltage, load and shaft speed</span>
-            </div>
-            <ArrowRight size={15} />
-          </a>
-          {modelIds.map((id) => {
-            const { name, icon: Icon, rating } = modelBenches[id]
-            return (
-              <a key={id} href={`#${id}`}>
-                <Icon size={23} />
-                <div>
-                  <strong>{name}</strong>
-                  <span>{rating}</span>
-                </div>
-                <ArrowRight size={15} />
-              </a>
-            )
-          })}
-        </div>
-      </section>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow">Connected lesson / 01</div>
-          <h1>The motor workbench</h1>
-          <p>
-            Inspect the windings, build a motor, and put its shaft under load. When the motor stops, use
-            the bench readings to work out why.
-          </p>
-          <a className="primary" href={`#${next ?? 'explore'}`}>
-            {next
-              ? Object.keys(progress.latest).length
-                ? 'Continue lesson'
-                : 'Start with Explore'
-              : 'Revisit the lesson'}
-            <ArrowRight size={16} />
-          </a>
-          <a href="#what-if" className="demo-link">
-            Open the motor test stand <ArrowRight size={14} />
-          </a>
-        </div>
-        <div className="hero-art">
-          <Simulation kind="overview" />
-        </div>
-      </section>
-      <div className="section-heading">
-        <div className="eyebrow">Lesson map</div>
-        <h2>Experiments on this bench</h2>
-      </div>
-      <div className="module-map">
-        {route.map((id, i) => {
-          const { icon: Icon, name, verb } = modules[id]
-          return (
-            <a href={`#${id}`} key={id} style={accent(id)}>
-              <div className="flex items-center justify-between">
-                <Icon size={21} />
-                {progress.completed[id] ? (
-                  <Check size={16} aria-label="Completed" />
-                ) : (
-                  <small>0{i + 1}</small>
-                )}
-              </div>
-              <strong>{name}</strong>
-              <span>
-                {verb} <ArrowRight size={13} />
-              </span>
-            </a>
-          )
-        })}
-      </div>
-      <History progress={progress} />
-    </>
-  )
-}
-
 function Hint({ module }: { module: Module }) {
   const [hint, setHint] = useState<{ source: string; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -423,6 +336,15 @@ export default function App() {
   const sending = useRef(false)
   const retries = useRef(new Map<Activity['module'], { payload: string; id: string }>())
   useEffect(() => {
+    const title =
+      page === 'overview'
+        ? 'Learning studio'
+        : isModel(page)
+          ? modelBenches[page].name
+          : modules[page].name
+    document.title = `BLACKBOX · ${title}`
+  }, [page])
+  useEffect(() => {
     const visit = () => {
       setPage(currentPage())
       window.scrollTo(0, 0)
@@ -471,6 +393,28 @@ export default function App() {
     }
   }
   const count = Object.keys(session?.progress.completed ?? {}).length
+  if (page === 'overview') {
+    return (
+      <LearningHome
+        progress={session?.progress}
+        notebook={
+          session ? (
+            <History progress={session.progress} />
+          ) : (
+            <section className="panel history">
+              <h2>Lab notebook</h2>
+              <p role="status">{bootError || 'Loading your learning record…'}</p>
+              {bootError && (
+                <button type="button" className="secondary" onClick={() => setReload((n) => n + 1)}>
+                  Retry connection
+                </button>
+              )}
+            </section>
+          )
+        }
+      />
+    )
+  }
   return (
     <div className="shell">
       <a
@@ -487,12 +431,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <div className="topline">
           <span>
-            Student workbench <i>/</i>{' '}
-            {isModel(page)
-              ? modelBenches[page].name
-              : page === 'overview'
-                ? 'Model library'
-                : 'DC motor'}
+            Student workbench <i>/</i> {isModel(page) ? modelBenches[page].name : 'DC motor'}
           </span>
           <span className="progress-chip">
             {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
@@ -508,8 +447,6 @@ export default function App() {
               </button>
             )}
           </section>
-        ) : page === 'overview' ? (
-          <Overview progress={session.progress} />
         ) : page === 'gears' || page === 'pendulum' || page === 'hydraulics' ? (
           <MechanicsWorkbench
             key={page}

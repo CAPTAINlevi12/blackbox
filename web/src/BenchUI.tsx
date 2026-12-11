@@ -76,7 +76,7 @@ function Notebook({ last }: { last?: Attempt }) {
           <p>Record a reading to keep the settings and measurements in your notebook.</p>
         )}
       </div>
-      <a className="demo-link" href="#overview">
+      <a className="demo-link" href="#notebook">
         All notebook entries <ArrowRight size={13} />
       </a>
     </section>
