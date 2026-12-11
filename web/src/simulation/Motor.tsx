@@ -1,5 +1,5 @@
-import { memo, useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { memo, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { CatmullRomCurve3, Group, Path, Shape, Vector3 } from 'three'
 import { Axle, Block } from './Geometry'
 import { pick } from './Stage'
@@ -176,7 +176,6 @@ const Flywheel = memo(function Flywheel() {
 
 export function Motor({
   separation = 0,
-  easeSeparation = false,
   speed = 0,
   handAngle = 0,
   flywheel = false,
@@ -184,48 +183,32 @@ export function Motor({
   onSelect,
 }: {
   separation?: number
-  easeSeparation?: boolean
   speed?: number
   handAngle?: number
   flywheel?: boolean
   selected?: Part
   onSelect?: (p: Part) => void
 }) {
-  const root = useRef<Group>(null)
-  const pieces = useRef<Partial<Record<Part, Group | null>>>({})
-  const shown = useRef(separation)
-  const invalidate = useThree((state) => state.invalidate)
-  useLayoutEffect(() => {
-    invalidate()
-  }, [separation, easeSeparation, speed, handAngle, invalidate])
+  const rotor = useRef<Group>(null)
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.08)
-    const distance = separation - shown.current
-    shown.current =
-      easeSeparation && Math.abs(distance) > 0.001
-        ? shown.current + distance * (1 - Math.exp(-8 * dt))
-        : separation
-    const s = shown.current
-    if (root.current) root.current.position.x = s * 0.38
-    const { housing, armature, cap } = pieces.current
-    if (housing) housing.position.x = s * 0.67
-    if (cap) cap.position.x = -1.18 - s * 1.73
-    if (armature) {
-      armature.position.x = -s * 0.82
-      armature.rotation.x += speed * dt
-    }
-    if (shown.current !== separation || speed > 0) state.invalidate()
+    if (speed <= 0 || !rotor.current) return
+    rotor.current.rotation.x += speed * Math.min(delta, 0.08)
+    state.invalidate()
   })
+  const offset = {
+    housing: separation * 0.67,
+    armature: -separation * 0.82,
+    cap: -1.18 - separation * 1.73,
+  }
   return (
-    <group ref={root}>
+    <group position-x={separation * 0.38}>
       {partIds.map((part) => (
         <group
           key={part}
           name={part}
+          position-x={offset[part]}
           rotation-x={part === 'armature' ? handAngle : 0}
-          ref={(node) => {
-            pieces.current[part] = node
-          }}
+          ref={part === 'armature' ? rotor : undefined}
           onClick={onSelect ? (e) => pick(e, () => onSelect(part)) : undefined}
         >
           <MotorPart part={part} selected={selected === part} />

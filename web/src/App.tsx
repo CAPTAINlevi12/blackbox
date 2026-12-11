@@ -1,32 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { ArrowRight, CheckCircle2, ClipboardList, Lightbulb, RotateCcw } from 'lucide-react'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Circle,
+  ClipboardList,
+  Layers3,
+  Lightbulb,
+  RotateCcw,
+} from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import ResultPlot from './ResultPlot'
 import ModelWorkbench from './ModelWorkbenches'
 import MechanicsWorkbench from './MechanicsWorkbenches'
 import LearningHome from './LearningHome'
-import WorkbenchHeader from './WorkbenchHeader'
-import ReferencePhoto from './ReferencePhoto'
-import { useMotionPreference, useSectionReveals } from './motion'
-import './workbench.css'
 import { message, modelBenches, modules, post, route } from './lesson'
-import type {
-  Activity,
-  Attempt,
-  ModelBench,
-  Module,
-  Part,
-  Progress,
-  Session,
-  TrialProps,
-} from './lesson'
+import type { Activity, Attempt, ModelBench, Module, Progress, Session, TrialProps } from './lesson'
 
 type Page = 'overview' | Module | ModelBench
+const modelIds = Object.keys(modelBenches) as ModelBench[]
 function isModel(id: string): id is ModelBench {
   return Object.hasOwn(modelBenches, id)
 }
 const workspaces = {
+  explore: Explore,
   lab: Lab,
   construct: Construct,
   'what-if': WhatIf,
@@ -38,6 +37,64 @@ function currentPage(): Page {
 }
 function accent(module: Module) {
   return { '--accent': modules[module].color } as CSSProperties
+}
+
+function Navigation({ page, progress }: { page: Page; progress?: Progress }) {
+  return (
+    <aside className="sidebar">
+      <a href="#overview" className="brand" aria-label="BLACKBOX overview">
+        <img src="/cube.svg" alt="" /> BLACKBOX
+      </a>
+      <nav aria-label="Workspace navigation">
+        <a
+          className="overview-link"
+          href="#overview"
+          aria-current={page === 'overview' ? 'page' : undefined}
+        >
+          <Layers3 size={18} />
+          Overview
+        </a>
+        <div className="nav-label">Motor learning path</div>
+        {route.map((id, i) => {
+          const { name, icon: Icon } = modules[id]
+          return (
+            <a
+              key={id}
+              href={`#${id}`}
+              style={accent(id)}
+              aria-current={page === id ? 'page' : undefined}
+            >
+              <Icon size={18} />
+              <span>{name}</span>
+              {progress?.completed[id] ? (
+                <Check size={14} aria-label="Completed" />
+              ) : (
+                <small>0{i + 1}</small>
+              )}
+            </a>
+          )
+        })}
+        <div className="nav-label">Model benches</div>
+        {modelIds.map((id) => {
+          const { name, icon: Icon } = modelBenches[id]
+          return (
+            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>
+              <Icon size={18} />
+              <span>{name}</span>
+            </a>
+          )
+        })}
+      </nav>
+      <div className="sidebar-foot">
+        <BookOpen size={17} />
+        <span>
+          Experiential learning
+          <br />
+          <small>Student workbench</small>
+        </span>
+      </div>
+    </aside>
+  )
 }
 
 function trialSettings(activity: Activity): string {
@@ -161,11 +218,7 @@ function Hint({ module }: { module: Module }) {
         </>
       ) : (
         <>
-          <p>
-            {module === 'explore'
-              ? 'Need help connecting the coil to the field?'
-              : 'Ask for a hint about this experiment.'}
-          </p>
+          <p>Get a cue for the task you’re working on.</p>
           <button className="secondary" disabled={busy} onClick={show}>
             {busy ? 'Getting hint…' : 'Get a hint'}
           </button>
@@ -186,12 +239,10 @@ function Workspace({
   busy,
   save,
   error,
-  moving,
-}: TrialProps & { module: Module; error: string; moving: boolean }) {
+}: TrialProps & { module: Module; error: string }) {
   const i = route.indexOf(module)
   const info = modules[module]
-  const Form = module === 'explore' ? null : workspaces[module]
-  const [part, setPart] = useState<Part>('housing')
+  const Form = workspaces[module]
   const last = session.progress.latest[module]
   const parent = i > 0 ? session.progress.completed[route[i - 1]] : null
   const next = route[i + 1]
@@ -201,31 +252,12 @@ function Workspace({
         <div className="eyebrow">
           Activity 0{i + 1} / {info.name}
         </div>
-        <h1>
-          {module === 'explore' ? (
-            <>
-              Look inside a <em>DC motor</em>
-            </>
-          ) : (
-            info.title
-          )}
-        </h1>
+        <h1>{info.title}</h1>
         <p>{info.intro}</p>
       </header>
-      <div className="workspace-grid motor-workspace">
+      <div className="workspace-grid">
         <div className="work-main">
-          {Form ? (
-            <Form session={session} busy={busy} save={save} />
-          ) : (
-            <Explore
-              session={session}
-              busy={busy}
-              save={save}
-              selected={part}
-              onSelect={setPart}
-              moving={moving}
-            />
-          )}
+          <Form session={session} busy={busy} save={save} />
           {error && (
             <div role="alert" className="panel error">
               {error}
@@ -254,17 +286,16 @@ function Workspace({
             )}
           </div>
           {session.progress.completed[module] && (
-            <a className="continue" href={`#${next ?? 'notebook'}`}>
+            <a className="continue" href={`#${next ?? 'overview'}`}>
               {next ? `Continue to ${modules[next].name}` : 'Return to your notebook'}
               <ArrowRight size={16} />
             </a>
           )}
         </div>
         <aside className="work-aside">
-          <ReferencePhoto module={module} part={part} onSelect={setPart} />
-          <section className="panel support bench-record">
+          <section className="panel support">
             <ClipboardList size={19} />
-            <h3>Lab notebook</h3>
+            <h3>Shared learning record</h3>
             {parent ? (
               <>
                 <small>Carried from {modules[route[i - 1]].name}</small>
@@ -277,15 +308,16 @@ function Workspace({
                 ))}
               </>
             ) : (
-              <p>
-                {last
-                  ? last.result.headline
-                  : 'Record a trial to keep its settings and results with this motor lesson.'}
-              </p>
+              <p>Saved work stays with this browser profile as you move between the five activities.</p>
             )}
-            <a className="demo-link" href="#notebook">
-              Open notebook <ArrowRight size={14} />
-            </a>
+            <ol className="checklist">
+              {route.map((id) => (
+                <li key={id}>
+                  {session.progress.completed[id] ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                  <a href={`#${id}`}>{modules[id].name}</a>
+                </li>
+              ))}
+            </ol>
           </section>
           <Hint module={module} />
         </aside>
@@ -302,14 +334,6 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<{ module: Activity['module']; text: string } | null>(null)
   const sending = useRef(false)
-  const motion = useMotionPreference()
-  const workbench = useRef<HTMLElement>(null)
-  useSectionReveals(
-    workbench,
-    motion.moving,
-    `${page}/${session?.progress.total ?? 'loading'}`,
-    '.work-main > .panel, .work-aside > *, .outcome',
-  )
   const retries = useRef(new Map<Activity['module'], { payload: string; id: string }>())
   useEffect(() => {
     const title =
@@ -368,10 +392,10 @@ export default function App() {
       setBusy(false)
     }
   }
+  const count = Object.keys(session?.progress.completed ?? {}).length
   if (page === 'overview') {
     return (
       <LearningHome
-        motion={motion}
         progress={session?.progress}
         notebook={
           session ? (
@@ -392,7 +416,7 @@ export default function App() {
     )
   }
   return (
-    <div className="workbench-shell" data-motion={motion.moving ? 'on' : 'off'}>
+    <div className="shell">
       <a
         className="skip"
         href="#main"
@@ -403,8 +427,16 @@ export default function App() {
       >
         Skip to workspace
       </a>
-      <WorkbenchHeader page={page} progress={session?.progress} motion={motion} />
-      <main ref={workbench} className="workbench-width bench-main" id="main" tabIndex={-1}>
+      <Navigation page={page} progress={session?.progress} />
+      <main id="main" tabIndex={-1}>
+        <div className="topline">
+          <span>
+            Student workbench <i>/</i> {isModel(page) ? modelBenches[page].name : 'DC motor'}
+          </span>
+          <span className="progress-chip">
+            {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
+          </span>
+        </div>
         {!session ? (
           <section className="panel boot">
             <h1>Opening your workbench</h1>
@@ -436,7 +468,6 @@ export default function App() {
         ) : (
           <Workspace
             key={page}
-            moving={motion.moving}
             module={page}
             session={session}
             save={save}

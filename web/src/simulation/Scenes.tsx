@@ -37,9 +37,8 @@ function FittedMotor({ initialVolts, exit }: { initialVolts: number; exit: () =>
   )
 }
 
-function Specimen({ selected, onSelect, moving }: Extract<SimulationProps, { kind: 'explore' }>) {
+function Specimen({ selected, onSelect }: Extract<SimulationProps, { kind: 'explore' }>) {
   const [separation, setSeparation] = useState(1.14)
-  const [easeMove, setEaseMove] = useState(false)
   const exploded = separation > 0
   const [handAngle, setHandAngle] = useState(0)
   const [spinning, setSpinning] = useState(false)
@@ -48,27 +47,18 @@ function Specimen({ selected, onSelect, moving }: Extract<SimulationProps, { kin
       title="3D · Motor cutaway"
       hint={`Selected: ${parts[selected].name}. Tap a component to inspect it.`}
       tools={
-        <div className="specimen-console">
-          <div className="specimen-buttons">
-            <button
-              type="button"
-              aria-pressed={exploded}
-              onClick={() => {
-                setEaseMove(true)
-                setSeparation(exploded ? 0 : 1.14)
-              }}
-            >
-              <UnfoldHorizontal size={15} />
-              {exploded ? 'Bring parts together' : 'Explode motor'}
-            </button>
-            <button type="button" aria-pressed={spinning} onClick={() => setSpinning(!spinning)}>
-              {spinning ? <Pause size={14} /> : <Play size={14} />}{' '}
-              {spinning ? 'Pause rotor' : 'Turn rotor'}
-            </button>
-          </div>
+        <>
+          <button
+            type="button"
+            aria-pressed={exploded}
+            onClick={() => setSeparation(exploded ? 0 : 1.14)}
+          >
+            <UnfoldHorizontal size={15} />
+            {exploded ? 'Bring parts together' : 'Explode motor'}
+          </button>
           <div className="specimen-sliders">
             <label>
-              Part separation <output>{Math.round((separation / 1.14) * 100)}%</output>
+              Part separation{' '}
               <input
                 aria-label="Part separation"
                 type="range"
@@ -76,14 +66,11 @@ function Specimen({ selected, onSelect, moving }: Extract<SimulationProps, { kin
                 max={1.14}
                 step={0.01}
                 value={separation}
-                onChange={(e) => {
-                  setEaseMove(false)
-                  setSeparation(+e.target.value)
-                }}
+                onChange={(e) => setSeparation(+e.target.value)}
               />
             </label>
             <label>
-              Turn shaft by hand
+              Turn shaft by hand{' '}
               <input
                 aria-label="Turn shaft by hand"
                 type="range"
@@ -97,13 +84,16 @@ function Specimen({ selected, onSelect, moving }: Extract<SimulationProps, { kin
               />
             </label>
           </div>
-        </div>
+          <button type="button" aria-pressed={spinning} onClick={() => setSpinning(!spinning)}>
+            {spinning ? <Pause size={14} /> : <Play size={14} />}{' '}
+            {spinning ? 'Pause rotor' : 'Turn rotor'}
+          </button>
+        </>
       }
     >
       <MotorStand
         speed={spinning ? 2.5 : 0}
         separation={separation}
-        easeSeparation={moving && easeMove}
         handAngle={(handAngle * Math.PI) / 180}
         selected={selected}
         onSelect={onSelect}

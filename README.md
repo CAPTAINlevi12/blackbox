@@ -6,8 +6,6 @@ BLACKBOX is an experiential learning workspace with six selectable 3D objects: a
 
 The [learning studio](http://localhost:8174/) opens with a topic chooser, a full-width animated preview and a searchable catalogue. Scroll to reveal the experiments, or swipe, drag, or use the slider to browse the five motor activities. Motion can be paused and respects the device’s reduced-motion preference. Returning learners can reopen their last saved activity or continue the motor path at its first unfinished step.
 
-In the [motor workbench](http://localhost:8174/#explore), the five activities run across the top of the page. Select a component in the cutaway or browse the reference photographs to compare the same part in a real motor. Photographs open at a larger size, work offline when served locally, and carry their [source credits and licenses](web/public/specimens/CREDITS.md).
-
 ### Model benches
 
 | Bench | Try this experiment |

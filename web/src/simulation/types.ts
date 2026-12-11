@@ -104,7 +104,7 @@ export type SimulationProps =
       onAlign: () => void
       onPart: (part: 'cells' | 'frame' | 'junction') => void
     }
-  | { kind: 'explore'; selected: Part; onSelect: (part: Part) => void; moving: boolean }
+  | { kind: 'explore'; selected: Part; onSelect: (part: Part) => void }
   | {
       kind: 'construct'
       slots: Slots

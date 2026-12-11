@@ -98,6 +98,19 @@ p {
 small {
   color: var(--muted);
 }
+.shell {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  border-right: 1px solid var(--line);
+  padding: 28px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  background: #f6f9f9;
+}
 .brand {
   display: inline-flex;
   align-items: center;
@@ -111,11 +124,42 @@ small {
   width: 30px;
   height: 30px;
 }
+.sidebar nav {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+}
+.sidebar nav a {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 12px;
+  font-weight: 600;
+  color: #324e5b;
+  border-radius: 7px;
+}
+.sidebar nav a > svg:first-child {
+  color: var(--accent);
+}
+.sidebar nav small,
+.sidebar nav svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--accent);
+}
+.sidebar nav small {
+  color: #5b7380;
+  font:
+    0.68rem ui-monospace,
+    monospace;
+}
+.sidebar nav a:hover,
+.sidebar nav a[aria-current='page'],
 .segments button[aria-pressed='true'],
 .tray button[aria-pressed='true'] {
   background: #dbece9;
   color: #14454b;
 }
+.nav-label,
 .eyebrow,
 .panel-label,
 .reference-readout small,
@@ -128,6 +172,21 @@ small {
   letter-spacing: 0.11em;
   color: var(--accent);
 }
+.nav-label {
+  color: #536e79;
+  margin: 22px 0 7px 12px;
+}
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #415f6d;
+  margin: auto 8px 0;
+  font-size: 0.85rem;
+}
+.sidebar-foot small {
+  font-size: 0.74rem;
+}
 main {
   width: 100%;
   max-width: 1540px;
@@ -135,6 +194,7 @@ main {
   padding: 25px clamp(18px, 3.3vw, 58px) 18px;
   min-width: 0;
 }
+.topline,
 footer {
   display: flex;
   align-items: center;
@@ -143,6 +203,15 @@ footer {
   font-size: 0.79rem;
   color: var(--muted);
 }
+.topline {
+  margin-bottom: 32px;
+}
+.topline i {
+  margin: 0 5px;
+  font-style: normal;
+  color: #6391a4;
+}
+.progress-chip,
 .tag {
   border: 1px solid var(--line);
   padding: 4px 9px;
@@ -397,6 +466,7 @@ footer {
   margin-right: 16px;
 }
 .history-status,
+.checklist svg,
 .outcome .eyebrow {
   color: #176953;
 }
@@ -431,12 +501,21 @@ footer {
 .support .secondary {
   margin-top: 14px;
 }
+.checklist {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  color: #3c5663;
+  font-size: 0.85rem;
+}
+.checklist li,
 .inline-choice,
 .choices label {
   display: flex;
   gap: 9px;
   align-items: center;
 }
+.checklist a:hover,
 .continue:hover,
 .text-button:hover {
   text-decoration: underline;
@@ -763,12 +842,24 @@ output {
   top: 3px;
 }
 @media (max-width: 1060px) {
+  .shell {
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
   .workspace-grid {
     grid-template-columns: minmax(0, 1fr) 195px;
     gap: 12px;
   }
 }
 @media (max-width: 840px) {
+  .shell {
+    display: block;
+  }
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    gap: 6px;
+  }
   .brand {
     font-size: 1rem;
     padding: 0;
@@ -776,6 +867,28 @@ output {
   .brand img {
     width: 23px;
     height: 23px;
+  }
+  .sidebar nav {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .sidebar nav a {
+    gap: 5px;
+    padding: 6px 7px;
+    font-size: 0.76rem;
+  }
+  .sidebar nav a > svg:first-child {
+    width: 15px;
+  }
+  .sidebar nav a small,
+  .sidebar nav svg:last-child:not(:first-child),
+  .nav-label,
+  .sidebar-foot {
+    display: none;
+  }
+  .topline {
+    margin-bottom: 21px;
   }
   .workspace-grid {
     grid-template-columns: minmax(0, 1fr) 190px;
@@ -807,5 +920,8 @@ output {
   .evidence-list label {
     padding: 8px;
     gap: 8px;
+  }
+  .topline {
+    font-size: 0.72rem;
   }
 }

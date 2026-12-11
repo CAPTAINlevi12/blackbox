@@ -18,7 +18,6 @@ import {
 import ExperimentArt, { type ExperimentId } from './ExperimentArt'
 import { modelBenches, modules, type Progress } from './lesson'
 import GuidedLesson from './GuidedLesson'
-import { useSectionReveals, type MotionPreference } from './motion'
 import './learning-home.css'
 
 const topics = {
@@ -114,6 +113,35 @@ function artStyle(exhibit: Exhibit): CSSProperties {
   } as CSSProperties
 }
 
+function useMotionPreference() {
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const [paused, setPaused] = useState(() => {
+    try {
+      return localStorage.getItem('blackbox-home-motion') === 'paused'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReduced(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  function toggle() {
+    const value = !paused
+    setPaused(value)
+    try {
+      localStorage.setItem('blackbox-home-motion', value ? 'paused' : 'playing')
+    } catch {
+      /* The in-memory preference still applies. */
+    }
+  }
+  return { moving: !reduced && !paused, reduced, toggle }
+}
+
 function goToSection(id: string) {
   const el = document.getElementById(id)
   if (!el) return
@@ -132,7 +160,7 @@ function Spotlight({
   number: number
   count: number
   onStep: (step: number) => void
-  motion: MotionPreference
+  motion: ReturnType<typeof useMotionPreference>
 }) {
   return (
     <section
@@ -208,17 +236,16 @@ function Spotlight({
 export default function LearningHome({
   progress,
   notebook,
-  motion,
 }: {
   progress?: Progress
   notebook: ReactNode
-  motion: MotionPreference
 }) {
   const [topic, setTopic] = useState<Topic>('all')
   const [query, setQuery] = useState('')
   const [previewIndex, setPreviewIndex] = useState(0)
   const search = useRef<HTMLInputElement>(null)
   const home = useRef<HTMLDivElement>(null)
+  const motion = useMotionPreference()
   const collection = exhibits.filter((e) => topic === 'all' || e.topic === topic)
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const matches = collection.filter((e) => {
@@ -229,7 +256,25 @@ export default function LearningHome({
   const featured = collection[previewIndex % collection.length]
   const lastId = progress?.history[0]?.inputs.module
   const lastName = lastId && { ...modules, ...modelBenches }[lastId].name
-  useSectionReveals(home, motion.moving, `${topic}/${query}`)
+  useEffect(() => {
+    if (!motion.moving || !home.current || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.setAttribute('data-reveal', 'seen')
+          observer.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -12px 0px' },
+    )
+    home.current.querySelectorAll('[data-reveal=""]').forEach((el) => {
+      // What is already on screen stays readable immediately. Animate only subsequent arrivals.
+      if (el.getBoundingClientRect().top < window.innerHeight - 12) el.setAttribute('data-reveal', 'ready')
+      else observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [motion.moving, topic, query])
   useEffect(() => {
     const openNotebook = () => {
       if (window.location.hash === '#notebook') goToSection('home-notebook')
