@@ -131,7 +131,10 @@ def save_attempt(db: Session, learner: Learner, submission: Submission) -> Attem
     existing = select(Attempt).where(Attempt.learner_id == learner.id, Attempt.request_id == key)
 
     def replay(attempt: Attempt) -> Attempt:
-        if attempt.inputs != inputs:
+        if (
+            attempt.module != activity.module
+            or type(activity).model_validate(attempt.inputs) != activity
+        ):
             raise HTTPException(409, "This request ID already belongs to a different trial.")
         return attempt
 

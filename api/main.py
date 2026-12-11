@@ -14,10 +14,12 @@ from .lesson import (
     EVIDENCE,
     HINTS,
     Circuit,
+    MeterTest,
     ModelSetting,
     Module,
     Submission,
     circuit_result,
+    meter_voltage,
     model_preview,
 )
 
@@ -84,6 +86,10 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     @app.post("/api/lab/preview")
     def preview(activity: Circuit):
         return circuit_result(activity)
+
+    @app.post("/api/lab/voltmeter")
+    def read_meter(test: MeterTest):
+        return {"volts": meter_voltage(test)}
 
     @app.post("/api/what-if/preview")
     def preview_model(activity: ModelSetting):

@@ -5,7 +5,7 @@ export const modules = {
     name: 'Explore',
     verb: 'Observe',
     icon: Camera,
-    color: '#68e2e8',
+    color: '#006c70',
     title: 'Look inside a DC motor',
     intro: 'Inspect the reference motor and identify the interaction that makes the shaft turn.',
   },
@@ -13,7 +13,7 @@ export const modules = {
     name: 'Lab',
     verb: 'Experiment',
     icon: FlaskConical,
-    color: '#7bd0ff',
+    color: '#17618a',
     title: 'Close the circuit',
     intro: 'Connect a series LED circuit and tune its current to the 5–15 mA operating range.',
   },
@@ -21,7 +21,7 @@ export const modules = {
     name: 'Construct',
     verb: 'Build',
     icon: Blocks,
-    color: '#90b6ff',
+    color: '#375b92',
     title: 'Assemble the motor',
     intro: 'Fit the three components into their stations and align the armature with the shaft axis.',
   },
@@ -29,7 +29,7 @@ export const modules = {
     name: 'What If?',
     verb: 'Predict',
     icon: SlidersHorizontal,
-    color: '#bcaaff',
+    color: '#6a5095',
     title: 'Change one condition',
     intro: 'Make a prediction, run a model, and compare the new reading with the reference.',
   },
@@ -37,7 +37,7 @@ export const modules = {
     name: 'Investigate',
     verb: 'Diagnose',
     icon: Search,
-    color: '#d6b2f6',
+    color: '#775081',
     title: 'The motor stopped mid-test',
     intro:
       'Review a controlled set of readings. Locate the fault and cite the evidence that supports it.',
@@ -63,9 +63,11 @@ export type Prediction = {
   module: 'what-if'
   model: 'motor' | 'resistor'
   setting: number
+  load_mnm?: number
   prediction: Direction
   lab_run: string | null
 }
+export type Terminal = 'positive' | 'resistor-in' | 'resistor-out' | 'led-in' | 'led-out' | 'negative'
 export type Diagnosis = {
   module: 'investigate'
   cause: 'lead-a-open' | 'dead-supply' | 'jammed-shaft'

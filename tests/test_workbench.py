@@ -211,3 +211,42 @@ def test_3d_preview_matches_saved_model_without_recording_a_trial(client, model,
     saved = trial(client, controls | {"module": "what-if", "prediction": "rise"}).json()["attempt"]
     assert round(preview.json()["value"], 3) == saved["result"]["plot"]["trial"][1]
     assert client.post("/api/what-if/preview", json=controls | {"setting": -1}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("red", "black", "changes", "expected"),
+    [
+        ("positive", "negative", {}, 5.0),
+        ("resistor-in", "resistor-out", {}, 3.0),
+        ("led-in", "led-out", {}, 2.0),
+        ("resistor-out", "resistor-in", {}, -3.0),
+        ("negative", "negative", {}, 0.0),
+        ("led-in", "led-out", {"forward": False}, 5.0),
+        ("resistor-in", "resistor-out", {"links": [False, False, False]}, 0.0),
+        ("resistor-in", "negative", {"links": [False, False, False]}, None),
+        ("positive", "negative", {"links": [False, False, False]}, 5.0),
+    ],
+)
+def test_voltmeter_measures_between_selected_contacts(client, red, black, changes, expected):
+    response = client.post(
+        "/api/lab/voltmeter", json={"circuit": LAB | changes, "red": red, "black": black}
+    )
+    response.raise_for_status()
+    assert response.json()["volts"] == expected
+    assert client.post("/api/session").json()["progress"]["total"] == 0
+
+
+def test_motor_load_changes_preview_and_saved_prediction(client):
+    controls = {"model": "motor", "setting": 6, "load_mnm": 35}
+    preview = client.post("/api/what-if/preview", json=controls).json()
+    drive = preview["drive"]
+    assert preview["value"] == pytest.approx(1193.662, abs=0.001)
+    assert (6 - drive["emf_v_per_rpm"] * preview["value"]) / drive["ohms"] == pytest.approx(1.75)
+    assert drive["coast_rpm_s"] > 0 and drive["time_constant_s"] > 0
+    saved = trial(client, controls | {"module": "what-if", "prediction": "rise"}).json()["attempt"]
+    assert saved["inputs"]["load_mnm"] == 35
+    assert saved["result"]["plot"]["trial"][1] == round(preview["value"], 3)
+    stalled = client.post("/api/what-if/preview", json=controls | {"load_mnm": 120}).json()
+    assert stalled["value"] == 0 and stalled["drive"]["equilibrium_rpm"] < 0
+    for invalid in [{"load_mnm": 0}, {"load_mnm": 121}, {"model": "resistor"}]:
+        assert client.post("/api/what-if/preview", json=controls | invalid).status_code == 422

@@ -7,9 +7,9 @@ BLACKBOX is an experiential learning workspace. The first playable lesson follow
 | Activity | Try it in this build |
 | --- | --- |
 | **Explore** | Orbit the 3D cutaway, separate the motor parts, pick a component and turn the rotor. Optionally capture or upload a still image for Gemini to describe. |
-| **Lab** | Tap a 3D jumper to unplug or reconnect it; tap the LED to reverse it. Change voltage or resistance and watch the current markers, LED and meter. Aim for 5–15 mA. |
-| **Construct** | Drag parts from the front tray onto the numbered 3D stations, or tap a part and then a station. Rotate the armature and test the fit. A passing test shows the assembled motor turning. |
-| **What If?** | Adjust the motor voltage or resistor on the 3D bench. The server model drives the preview; submit a prediction to record the trial and curve. Shaft motion on the motor bench is slowed by a factor of 60 so it can be inspected. |
+| **Lab** | Wire the series circuit and aim for 5–15 mA. Switch to the voltmeter, place the red and black probes on any of six terminals, and swap them to check polarity. An electrically floating pair gives no defined voltage. |
+| **Construct** | Drag or tap to place the three motor parts. Align the shaft and test the fit, then run the assembled motor on the same dynamometer as What If?, starting at your saved Lab voltage. |
+| **What If?** | Vary supply voltage and opposing shaft torque. Watch acceleration, stall current or open-circuit coasting on the meters and eight-second strip recorder. Hold a trace to inspect it while the model keeps running. Saved predictions compare final powered speeds at the same load. A separate fixed-voltage resistor experiment is available. |
 | **Investigate** | Probe the live supply and current, isolate power, then probe each lead. Cite measurements from the fixed case to explain why the motor stopped. |
 
 The Three.js workbenches use WebGL 2. Drag the background to orbit, scroll or pinch to zoom, or use the reset and full-screen buttons. With the viewport focused, arrow keys orbit and `+` / `−` zoom. Equivalent lesson controls are available outside the canvas, including tap-to-place assembly and diagnostic probes. Previews do not write notebook entries.
@@ -40,9 +40,16 @@ For frontend development, run the API command above with `--reload`, then run `n
 ## Models and exercise scope
 
 - **LED bench:** Ideal wires and supply, one series resistor, a fixed 2 V forward LED drop, no reverse current. An open wire gives zero current. At 5 V and 330 Ω the closed forward circuit reads about **9.09 mA**.
-- **Motor prediction:** A steady-state permanent-magnet model with fixed load current `0.5 A`, winding resistance `2 Ω`, and back-EMF constant `0.02 V·s/rad`. Speed is `max(0, V − I·R) / kₑ` in rad/s, converted to rpm. This starter model omits transients, heating and friction. The reference is the learner’s saved successful Lab voltage, or 6 V without a saved Lab trial.
+- **Motor stand:** `I = (V − Kω)/R`, `J·dω/dt = K·I − τload`, with `R = 2 Ω`, `K = 0.02` in SI units and `J = 0.0002 kg·m²` including the flywheel. The non-reversing shaft accepts 1–120 mN·m of constant opposing torque; the original lesson corresponds to 10 mN·m. Powered steps use the analytic first-order response. Opening the supply sets current to zero and the load slows the shaft to rest. The ideal connected supply can absorb current during deceleration. The animation is slowed 60×; the meters use model time. Winding inductance, thermal limits and switching transients are omitted. The voltage reference is the last successful Lab trial or 6 V.
+- **Voltmeter:** An ideal high-impedance meter resolves `V(red) − V(black)` from the current circuit topology and known voltage drops. At 5 V with a 330 Ω resistor and a forward LED, the resistor reads 3.00 V and the LED reads 2.00 V. Swapping probes negates the reading. The meter distinguishes an undefined floating measurement from a measured zero.
 - **Resistor prediction:** At 12 V, a change from 20 Ω to 40 Ω reduces current from 600 mA to 300 mA. The graph is computed from Ohm’s law.
 - **Investigation:** The case uses predefined readings and a deterministic evidence rubric. The assembly is a three-part, three-station exercise. This build covers one lesson; additional domains, general-purpose simulations and classroom management are future work.
+
+### References for the instruments
+
+- [PhET: Circuit Construction Kit DC, Virtual Lab](https://phet.colorado.edu/sims/html/circuit-construction-kit-dc-virtual-lab/latest/circuit-construction-kit-dc-virtual-lab_en.html) — placing measurement tools in the same workspace as the circuit.
+- [Fluke: Measuring DC voltage](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-measure-dc-voltage-with-a-digital-multimeter) — COM/V probe placement and reversed-polarity readings.
+- [University of Michigan CTMS: Motor Speed, System Modeling](https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&section=SystemModeling) — torque/current and back-EMF/speed relationships. The constants and simplifications above are specific to this teaching model.
 
 ## Verify and navigate the code
 

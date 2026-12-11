@@ -4,8 +4,8 @@ import { CatmullRomCurve3, Group, Vector3 } from 'three'
 import { Axle, Block, Cable, Tag, type XYZ } from './Geometry'
 import { Motor } from './Motor'
 import { pick } from './Stage'
-import type { EvidenceId } from '../lesson'
-import type { SimulationProps } from './types'
+import type { EvidenceId, Terminal } from '../lesson'
+import type { ProbePair, SimulationProps } from './types'
 
 const leads: XYZ[][] = [
   [
@@ -53,7 +53,7 @@ const resistorLoop: XYZ[][] = [
 function BenchPlate() {
   return (
     <>
-      <Block size={[6.95, 0.16, 4.05]} at={[0, 0.04, 0]} color="#294758" />
+      <Block size={[6.95, 0.16, 4.05]} at={[0, 0.04, 0]} color="#b6c4c9" metal={0.12} />
       {[-3.27, 3.27].flatMap((x) =>
         [-1.81, 1.81].map((z) => (
           <mesh key={`${x}-${z}`} position={[x, 0.13, z]}>
@@ -81,6 +81,7 @@ function Supply({ volts, off = false }: { volts: number; off?: boolean }) {
         </mesh>
       ))}
       <Tag
+        display
         text={off ? 'ISOLATED' : `${volts} V  DC`}
         at={[-2.24, 1.14, 0.13]}
         width={1.3}
@@ -165,10 +166,10 @@ function Jumper({
   )
 }
 
-function LED({ forward, current, flip }: { forward: boolean; current: number; flip: () => void }) {
+function LED({ forward, current, flip }: { forward: boolean; current: number; flip?: () => void }) {
   const lit = current > 0
   return (
-    <group position={[2.015, 0, 0.02]} onClick={(e) => pick(e, flip)}>
+    <group position={[2.015, 0, 0.02]} onClick={flip ? (e) => pick(e, flip) : undefined}>
       <Block size={[0.98, 0.14, 0.67]} at={[0, 0.21, 0]} color="#233b49" />
       <group rotation-y={forward ? 0 : Math.PI}>
         {[-0.255, 0.255].map((x) => (
@@ -193,24 +194,93 @@ function LED({ forward, current, flip }: { forward: boolean; current: number; fl
   )
 }
 
+const sockets: Record<Terminal, { at: XYZ; mark: string }> = {
+  positive: { at: leads[0][0], mark: 'V+' },
+  negative: { at: leads[2].at(-1)!, mark: 'V−' },
+  'resistor-in': { at: leads[0].at(-1)!, mark: 'R1' },
+  'resistor-out': { at: leads[1][0], mark: 'R2' },
+  'led-in': { at: leads[1].at(-1)!, mark: 'L1' },
+  'led-out': { at: leads[2][0], mark: 'L2' },
+}
+
+function ProbeTips({ probes, contact }: { probes: ProbePair; contact: (t: Terminal) => void }) {
+  return (
+    <>
+      {(Object.keys(sockets) as Terminal[]).map((id) => {
+        const { at, mark } = sockets[id]
+        return (
+          <group key={id} position={at} onClick={(e) => pick(e, () => contact(id))}>
+            <mesh rotation-x={-Math.PI / 2}>
+              <torusGeometry args={[0.13, 0.037, 10, 24]} />
+              <meshStandardMaterial color="#9c722f" />
+            </mesh>
+            <Tag text={mark} at={[0, 0.36, 0.05]} width={0.49} />
+          </group>
+        )
+      })}
+      {(['red', 'black'] as const).map((probe) => {
+        const point = sockets[probes[probe]].at
+        const direction = probe === 'red' ? 1 : -1
+        const color = probe === 'red' ? '#a72c21' : '#273744'
+        const angle = direction * 0.55
+        const tail: XYZ = [
+          point[0] - Math.sin(angle) * 0.86,
+          point[1] + Math.cos(angle) * 0.86,
+          point[2],
+        ]
+        return (
+          <group key={probe}>
+            <group position={point} rotation-z={angle}>
+              <mesh position-y={0.13} castShadow>
+                <cylinderGeometry args={[0.035, 0.009, 0.26, 12]} />
+                <meshStandardMaterial color="#b9bfc6" metalness={0.8} />
+              </mesh>
+              <mesh position-y={0.56} castShadow>
+                <capsuleGeometry args={[0.075, 0.47, 5, 14]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+            </group>
+            <Cable
+              color={color}
+              radius={0.026}
+              points={[
+                tail,
+                [tail[0] - direction * 0.28, tail[1] + 0.12, tail[2] + 0.33],
+                [direction * 1.35, 0.34, 1.53],
+                [direction * 0.32, 0.24, 1.86],
+              ]}
+            />
+          </group>
+        )
+      })}
+      <Block at={[0, 0.19, 1.84]} size={[0.93, 0.14, 0.27]} color="#59656d" />
+    </>
+  )
+}
+
 export function LabBench(props: Extract<SimulationProps, { kind: 'lab' }>) {
   return (
     <>
       <BenchPlate />
       <Supply volts={props.circuit.volts} />
       <Resistor ohms={props.circuit.ohms} />
-      <LED forward={props.circuit.forward} current={props.current} flip={props.onFlip} />
+      <LED
+        forward={props.circuit.forward}
+        current={props.current}
+        flip={props.probes ? undefined : props.onFlip}
+      />
       {leads.map((points, i) => (
         <Jumper
           key={i}
           points={points}
           index={i}
-          label={['A', 'B', 'Return'][i]}
+          label={props.probes ? undefined : ['A', 'B', 'Return'][i]}
           connected={props.circuit.links[i]}
           current={props.current}
-          onToggle={() => props.onWire(i)}
+          onToggle={props.probes ? undefined : () => props.onWire(i)}
         />
       ))}
+      {props.probes && <ProbeTips probes={props.probes} contact={props.onContact} />}
     </>
   )
 }
@@ -223,6 +293,7 @@ export function ResistorBench({ ohms, current }: { ohms: number; current: number
       <Resistor ohms={ohms} />
       <Block size={[1.05, 0.56, 0.87]} at={[2.2, 0.43, 0.28]} color="#92916b" />
       <Tag
+        display
         text={current < 0 ? '… mA' : `${current.toFixed(0)} mA`}
         at={[2.2, 0.98, 0.31]}
         width={1.3}
@@ -310,7 +381,13 @@ export function FaultBench(props: Extract<SimulationProps, { kind: 'investigate'
           />
         </group>
       ))}
-      <Tag text={props.reading || 'METER  /  —'} at={[2.3, 1.46, 0.93]} width={1.66} color="#b5f3c8" />
+      <Tag
+        display
+        text={props.reading || 'METER  /  —'}
+        at={[2.3, 1.46, 0.93]}
+        width={1.66}
+        color="#b5f3c8"
+      />
     </>
   )
 }

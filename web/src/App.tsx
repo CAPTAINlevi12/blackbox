@@ -90,7 +90,7 @@ function trialSettings(activity: Activity): string {
     case 'construct':
       return `Stations: ${activity.slots.map((part) => part ?? 'empty').join(' → ')}. Shaft angle: ${activity.shaft_angle}°.`
     case 'what-if':
-      return `${activity.model === 'motor' ? 'Motor supply' : 'Resistor'}: ${activity.setting} ${activity.model === 'motor' ? 'V' : 'Ω'}. Prediction: ${activity.prediction === 'same' ? 'no change' : activity.prediction}.`
+      return `${activity.model === 'motor' ? `Motor supply: ${activity.setting} V at ${activity.load_mnm ?? 10} mN·m` : `Resistor: ${activity.setting} Ω`}. Prediction: ${activity.prediction === 'same' ? 'no change' : activity.prediction}.`
     case 'investigate':
       return `Hypothesis: ${activity.cause.replaceAll('-', ' ')}. Evidence cited: ${activity.evidence.join(', ') || 'none'}.`
   }
@@ -156,12 +156,15 @@ function Overview({ progress }: { progress: Progress }) {
           <div className="eyebrow">Connected lesson / 01</div>
           <h1>The motor workbench</h1>
           <p>
-            From a turning shaft to an open lead. Follow one DC motor through observation, experiments,
-            assembly and diagnosis.
+            Inspect the windings, build a motor, and put its shaft under load. When the motor stops, use
+            the bench readings to work out why.
           </p>
           <a className="primary" href={`#${next ?? 'explore'}`}>
             {next ? (progress.total ? 'Continue lesson' : 'Start with Explore') : 'Revisit the lesson'}
             <ArrowRight size={16} />
+          </a>
+          <a href="#what-if" className="demo-link">
+            Open the motor test stand <ArrowRight size={14} />
           </a>
         </div>
         <div className="hero-art">
@@ -170,7 +173,7 @@ function Overview({ progress }: { progress: Progress }) {
       </section>
       <div className="section-heading">
         <div className="eyebrow">Lesson map</div>
-        <h2>Five ways to work with one idea</h2>
+        <h2>Experiments on this bench</h2>
       </div>
       <div className="module-map">
         {route.map((id, i) => {

@@ -1,14 +1,14 @@
 @import 'tailwindcss';
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: Inter, 'Segoe UI', system-ui, sans-serif;
-  background: #0a1520;
-  color: #eef5fa;
-  --accent: #68e2e8;
-  --muted: #a2b9c9;
-  --panel: #102131;
-  --line: #294253;
+  background: #ffffff;
+  color: #17313e;
+  --accent: #006c70;
+  --muted: #536c79;
+  --panel: #ffffff;
+  --line: #cbd8dc;
 }
 * {
   box-sizing: border-box;
@@ -39,7 +39,7 @@ summary {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 2px solid #8ceaf0;
+  outline: 2px solid #127d88;
   outline-offset: 4px;
 }
 input[type='range'],
@@ -59,8 +59,8 @@ input[type='radio'] {
   height: 16px;
 }
 select {
-  background: #0c1c29;
-  border: 1px solid #385366;
+  background: #ffffff;
+  border: 1px solid #9fb4bd;
   border-radius: 6px;
   padding: 9px 12px;
   width: 100%;
@@ -92,7 +92,7 @@ h3 {
   font-size: 1.12rem;
 }
 p {
-  color: #c1d2dd;
+  color: #405864;
   line-height: 1.62;
 }
 small {
@@ -109,7 +109,7 @@ small {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  background: #0c1925;
+  background: #f6f9f9;
 }
 .brand {
   display: inline-flex;
@@ -135,7 +135,7 @@ small {
   align-items: center;
   padding: 12px;
   font-weight: 600;
-  color: #bed0db;
+  color: #324e5b;
   border-radius: 7px;
 }
 .sidebar nav a > svg:first-child {
@@ -147,7 +147,7 @@ small {
   color: var(--accent);
 }
 .sidebar nav small {
-  color: #8198a9;
+  color: #5b7380;
   font:
     0.68rem ui-monospace,
     monospace;
@@ -156,8 +156,8 @@ small {
 .sidebar nav a[aria-current='page'],
 .segments button[aria-pressed='true'],
 .tray button[aria-pressed='true'] {
-  background: #213748;
-  color: white;
+  background: #dbece9;
+  color: #14454b;
 }
 .nav-label,
 .eyebrow,
@@ -173,14 +173,14 @@ small {
   color: var(--accent);
 }
 .nav-label {
-  color: #8ba4b6;
+  color: #536e79;
   margin: 22px 0 7px 12px;
 }
 .sidebar-foot {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #b1c6d3;
+  color: #415f6d;
   margin: auto 8px 0;
   font-size: 0.85rem;
 }
@@ -215,7 +215,7 @@ footer {
 .tag {
   border: 1px solid var(--line);
   padding: 4px 9px;
-  background: #132737;
+  background: #edf4f3;
   border-radius: 5px;
   font-size: 0.72rem;
   white-space: nowrap;
@@ -246,6 +246,19 @@ footer {
 .hero .primary {
   margin-top: 24px;
 }
+.demo-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 14px;
+  font-weight: 650;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+.demo-link:hover {
+  text-decoration: underline;
+}
 .hero-art {
   min-width: 0;
 }
@@ -272,7 +285,7 @@ footer {
 }
 .primary {
   background: var(--accent);
-  color: #09212a;
+  color: white;
   border: 1px solid transparent;
 }
 .primary:hover:not(:disabled) {
@@ -281,9 +294,9 @@ footer {
 .secondary,
 .segments button,
 .tray button {
-  background: #142939;
-  border: 1px solid #355165;
-  color: #dfedf5;
+  background: #f5f8f8;
+  border: 1px solid #b8c9d0;
+  color: #284854;
 }
 .secondary:hover:not(:disabled),
 .tray button:hover,
@@ -390,7 +403,7 @@ footer {
 .history-detail {
   margin: 12px 0 0 28px;
   padding: 14px;
-  background: #0b1c29;
+  background: #f3f7f7;
   border-radius: 6px;
   font-size: 0.84rem;
 }
@@ -404,7 +417,7 @@ footer {
 .history-status,
 .checklist svg,
 .outcome .eyebrow {
-  color: #8ae4bd;
+  color: #176953;
 }
 .work-heading {
   margin: 4px 0 25px;
@@ -441,7 +454,7 @@ footer {
   display: grid;
   gap: 8px;
   margin-top: 16px;
-  color: #c4d4de;
+  color: #3c5663;
   font-size: 0.85rem;
 }
 .checklist li,
@@ -560,9 +573,9 @@ legend {
   margin: 12px 0 17px;
 }
 .assembly-stations {
-  background-color: #0b1c29;
+  background-color: #f3f7f7;
   background-image:
-    linear-gradient(#1c3141 1px, transparent 1px), linear-gradient(90deg, #1c3141 1px, transparent 1px);
+    linear-gradient(#dfebed 1px, transparent 1px), linear-gradient(90deg, #dfebed 1px, transparent 1px);
   background-size: 18px 18px;
   border: 1px solid var(--line);
 }
@@ -572,7 +585,7 @@ legend {
   gap: 18px;
   margin: 12px 0;
   padding: 12px 15px;
-  background: #0c1c28;
+  background: #eef5f2;
   border-radius: 6px;
 }
 .meter strong,
@@ -621,9 +634,9 @@ output {
 .station {
   position: relative;
   min-width: 0;
-  border: 1px dashed #516c7c;
+  border: 1px dashed #899fa8;
   border-radius: 5px;
-  background: #112536;
+  background: white;
 }
 .station-target {
   width: 100%;
@@ -649,7 +662,7 @@ output {
   position: absolute;
   right: 1px;
   bottom: 0;
-  background: #293f50;
+  background: #dee9eb;
   padding: 3px;
   border-radius: 3px;
 }
@@ -666,7 +679,7 @@ output {
   color: var(--accent);
 }
 .reference-readout {
-  background: #0c1c29;
+  background: #f1f6f6;
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 15px;
@@ -689,7 +702,7 @@ output {
   display: flex;
   align-items: center;
   gap: 11px;
-  background: #142a3b;
+  background: #f1f5f6;
   padding: 10px;
   border-radius: 5px;
   cursor: pointer;
@@ -722,13 +735,13 @@ output {
   color: var(--muted);
 }
 .readings dd {
-  color: #8ae4bd;
+  color: #176953;
   font-weight: 680;
   margin: 2px 0 0;
 }
 .plot {
   margin-top: 18px;
-  background: #0b1b28;
+  background: #f5f8f8;
   border-radius: 7px;
   padding: 10px;
 }
@@ -750,17 +763,17 @@ output {
   height: 9px;
 }
 .legend-dot.reference {
-  border: 2px solid #b9a6ef;
+  border: 2px solid #72579d;
 }
 .legend-dot.trial {
-  background: #79e8b9;
+  background: #13805a;
   margin-left: 10px;
 }
 .continue {
   justify-self: start;
 }
 .error {
-  color: #ffbda9;
+  color: #973c21;
 }
 .boot p {
   margin: 14px 0;
@@ -770,7 +783,7 @@ output {
   top: -60px;
   left: 12px;
   background: var(--accent);
-  color: #091820;
+  color: white;
   padding: 6px;
   z-index: 3;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Box, Focus, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Box, Focus, Grid2X2, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
 import { PMREMGenerator } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -21,10 +21,12 @@ function Studio({
   view,
   controls,
   onLost,
+  grid,
 }: {
   view: View
   controls: RefObject<OrbitControls | null>
   onLost: () => void
+  grid: boolean
 }) {
   const { camera, gl, scene, size, invalidate } = useThree()
   useLayoutEffect(() => {
@@ -74,16 +76,34 @@ function Studio({
   }, [gl, scene, invalidate, onLost])
   return (
     <>
-      <color attach="background" args={['#101f2c']} />
-      <fog attach="fog" args={['#101f2c', 13, 31]} />
-      <hemisphereLight args={['#eef8ff', '#536273', 1.4]} />
-      <directionalLight position={[3, 7, 5]} intensity={2.1} color="#fff0dd" />
-      <directionalLight position={[-4, 4, -5]} intensity={1.5} color="#a1dfff" />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position-y={-0.055}>
+      <color attach="background" args={['#ffffff']} />
+      <fog attach="fog" args={['#ffffff', 14, 30]} />
+      <hemisphereLight args={['#ffffff', '#8792a1', 0.84]} />
+      <directionalLight
+        position={[3, 8, 4]}
+        intensity={1.8}
+        color="#fff6ea"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-5.8}
+        shadow-camera-right={5.8}
+        shadow-camera-top={5.8}
+        shadow-camera-bottom={-5.8}
+        shadow-normalBias={0.016}
+      />
+      <directionalLight position={[-4, 4, -5]} intensity={0.95} color="#d4eaff" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position-y={-0.055} receiveShadow>
         <planeGeometry args={[150, 150]} />
-        <meshStandardMaterial color="#13222c" roughness={1} />
+        <shadowMaterial color="#42566b" transparent opacity={0.21} />
       </mesh>
-      <gridHelper args={[30, 60, '#385562', '#29414c']} position-y={-0.047} />
+      {grid && (
+        <gridHelper
+          args={[18, 36, '#a9bbc4', '#ced9df']}
+          material-transparent
+          material-opacity={0.33}
+          position-y={-0.047}
+        />
+      )}
     </>
   )
 }
@@ -104,6 +124,7 @@ export default function Stage({
   const frame = useRef<HTMLDivElement>(null)
   const controls = useRef<OrbitControls | null>(null)
   const [lost, setLost] = useState(false)
+  const [grid, setGrid] = useState(true)
   const [onLost] = useState(() => () => setLost(true))
   const [visible, setVisible] = useState(true)
   useEffect(() => {
@@ -133,6 +154,15 @@ export default function Stage({
           <Box size={15} /> {title}
         </span>
         <div className="sim-camera-tools">
+          <button
+            type="button"
+            title="Toggle reference grid"
+            aria-label="Toggle reference grid"
+            aria-pressed={grid}
+            onClick={() => setGrid(!grid)}
+          >
+            <Grid2X2 size={15} />
+          </button>
           <button
             type="button"
             title="Zoom in"
@@ -214,12 +244,13 @@ export default function Stage({
           }}
         >
           <Canvas
+            shadows="percentage"
             camera={{ fov: 36, near: 0.05, far: 180, position: [3, 5, 10] }}
             gl={{ antialias: true, alpha: false }}
             dpr={[1, 1.6]}
             frameloop={visible ? 'demand' : 'never'}
           >
-            <Studio view={view} controls={controls} onLost={onLost} />
+            <Studio view={view} controls={controls} onLost={onLost} grid={grid} />
             {children}
           </Canvas>
         </div>
