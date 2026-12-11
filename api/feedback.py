@@ -7,7 +7,15 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import Field, model_validator
-from sqlalchemy import JSON, ForeignKey, Integer, String, UniqueConstraint, inspect, select
+from sqlalchemy import (
+    JSON,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    inspect,
+    select,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 

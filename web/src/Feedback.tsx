@@ -80,7 +80,8 @@ export default function Feedback({ page, triggerHost }: { page: Page; triggerHos
   }
 
   function open() {
-    if (!busy && !receipt && draft.rating === null && !draft.comment) {
+    const untouched = draft.category === 'experience' && draft.rating === null && !draft.comment
+    if (!busy && !receipt && untouched) {
       setDraft(newDraft(page))
       setError('')
     }
