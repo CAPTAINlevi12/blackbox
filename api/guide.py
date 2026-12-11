@@ -9,7 +9,6 @@ import httpx
 from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-
 MIME_FORMAT = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
@@ -44,14 +43,25 @@ class Gemini:
     async def explain(self, prompt: str, image: bytes | None = None) -> str:
         parts: list[dict] = [{"text": prompt}]
         if image is not None:
-            parts.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(image).decode("ascii")}})
+            parts.append(
+                {
+                    "inlineData": {
+                        "mimeType": "image/jpeg",
+                        "data": base64.b64encode(image).decode("ascii"),
+                    }
+                }
+            )
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{quote(self.model, safe='')}:generateContent"
         try:
             async with httpx.AsyncClient(timeout=25) as client:
-                reply = await client.post(url, headers={"x-goog-api-key": self.key}, json={
-                    "contents": [{"role": "user", "parts": parts}],
-                    "generationConfig": {"temperature": 0.3},
-                })
+                reply = await client.post(
+                    url,
+                    headers={"x-goog-api-key": self.key},
+                    json={
+                        "contents": [{"role": "user", "parts": parts}],
+                        "generationConfig": {"temperature": 0.3},
+                    },
+                )
                 reply.raise_for_status()
                 content = reply.json()["candidates"][0]["content"]["parts"]
                 text = " ".join(p.get("text", "") for p in content if not p.get("thought")).strip()

@@ -6,7 +6,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-
 Module = Literal["explore", "lab", "construct", "what-if", "investigate"]
 Part = Literal["housing", "armature", "cap"]
 EvidenceId = Literal["supply", "current", "lead-a", "lead-b"]
@@ -66,7 +65,9 @@ class Diagnosis(Input):
     evidence: list[EvidenceId] = Field(max_length=4)
 
 
-Activity = Annotated[Observation | Circuit | Assembly | Prediction | Diagnosis, Field(discriminator="module")]
+Activity = Annotated[
+    Observation | Circuit | Assembly | Prediction | Diagnosis, Field(discriminator="module")
+]
 
 
 class Submission(Input):
@@ -91,10 +92,30 @@ class Result(BaseModel):
 
 
 EVIDENCE = [
-    {"id": "supply", "name": "Supply terminals", "reading": "12.0 V", "note": "Measured with the supply on."},
-    {"id": "current", "name": "Series current", "reading": "0.00 A", "note": "Measured before disconnecting power."},
-    {"id": "lead-a", "name": "Lead A continuity", "reading": "Open", "note": "Power off; isolated lead tested end to end."},
-    {"id": "lead-b", "name": "Lead B continuity", "reading": "Pass", "note": "Power off; isolated lead tested end to end."},
+    {
+        "id": "supply",
+        "name": "Supply terminals",
+        "reading": "12.0 V",
+        "note": "Measured with the supply on.",
+    },
+    {
+        "id": "current",
+        "name": "Series current",
+        "reading": "0.00 A",
+        "note": "Measured before disconnecting power.",
+    },
+    {
+        "id": "lead-a",
+        "name": "Lead A continuity",
+        "reading": "Open",
+        "note": "Power off; isolated lead tested end to end.",
+    },
+    {
+        "id": "lead-b",
+        "name": "Lead B continuity",
+        "reading": "Pass",
+        "note": "Power off; isolated lead tested end to end.",
+    },
 ]
 
 HINTS: dict[str, str] = {
@@ -119,8 +140,10 @@ def circuit_result(activity: Circuit) -> Result:
         detail = f"({activity.volts:g} V − 2 V) / {activity.ohms} Ω = {current:.2f} mA."
     passed = 5 <= current <= 15
     return Result(
-        passed=passed, headline="Operating range reached" if passed else "Outside the 5–15 mA target",
-        detail=detail, readings={"Current": f"{current:.2f} mA", "Supply": f"{activity.volts:g} V"},
+        passed=passed,
+        headline="Operating range reached" if passed else "Outside the 5–15 mA target",
+        detail=detail,
+        readings={"Current": f"{current:.2f} mA", "Supply": f"{activity.volts:g} V"},
     )
 
 
@@ -137,51 +160,88 @@ def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
         x_label, y_label = "Supply (V)", "Speed (rpm)"
         detail = "Fixed-load model: ω = max(0, V − I·R) / kₑ, converted to rpm."
     else:
+
         def resistor_ma(resistance: float) -> float:
             return 12000 / resistance
 
         model = resistor_ma
         baseline, inputs, unit = 20.0, range(5, 81), "mA"
         x_label, y_label = "Resistance (Ω)", "Current (mA)"
-        detail = "At a fixed 12 V, current is 12 / R amperes. Doubling resistance halves the current."
+        detail = (
+            "At a fixed 12 V, current is 12 / R amperes. Doubling resistance halves the current."
+        )
 
     before, after = model(baseline), model(activity.setting)
     direction = "rise" if after > before else "fall" if after < before else "same"
     changed = activity.setting != baseline
     passed = changed and activity.prediction == direction
-    heading = "Prediction matches the model" if passed else "Compare your prediction with the readings"
+    heading = (
+        "Prediction matches the model" if passed else "Compare your prediction with the readings"
+    )
     if not changed:
         heading = "Change the reference input to test a prediction"
     points = sorted({*inputs, baseline, activity.setting})
     return Result(
-        passed=passed, headline=heading, detail=detail,
+        passed=passed,
+        headline=heading,
+        detail=detail,
         readings={"Reference": f"{before:.1f} {unit}", "Trial": f"{after:.1f} {unit}"},
-        plot=Plot(x_label=x_label, y_label=y_label, points=[(x, round(model(x), 3)) for x in points],
-                  baseline=(baseline, round(before, 3)), trial=(activity.setting, round(after, 3))),
+        plot=Plot(
+            x_label=x_label,
+            y_label=y_label,
+            points=[(x, round(model(x), 3)) for x in points],
+            baseline=(baseline, round(before, 3)),
+            trial=(activity.setting, round(after, 3)),
+        ),
     )
 
 
 def evaluate(activity: Activity, reference_voltage: float = 6.0) -> Result:
     if isinstance(activity, Observation):
         passed = activity.principle == "electromagnetism"
-        return Result(passed=passed, headline="Motor principle identified" if passed else "Revisit the coil and magnets",
-                      detail="Current in the armature interacts with the magnetic field to produce torque." if passed
-                      else "Look for what applies a turning force to the current-carrying coil.")
+        return Result(
+            passed=passed,
+            headline="Motor principle identified" if passed else "Revisit the coil and magnets",
+            detail="Current in the armature interacts with the magnetic field to produce torque."
+            if passed
+            else "Look for what applies a turning force to the current-carrying coil.",
+        )
     if isinstance(activity, Circuit):
         return circuit_result(activity)
     if isinstance(activity, Assembly):
         if activity.slots != ("housing", "armature", "cap"):
-            return Result(passed=False, headline="Check the assembly stations",
-                          detail="Fit the fixed field housing, the rotating armature and the brush cap in that order.")
+            return Result(
+                passed=False,
+                headline="Check the assembly stations",
+                detail="Fit the fixed field housing, the rotating armature and the brush cap in that order.",
+            )
         if activity.shaft_angle != 0:
-            return Result(passed=False, headline="The shaft is misaligned", detail="Rotate the armature parallel to the motor axis.")
-        return Result(passed=True, headline="Assembly fits", detail="The shaft is aligned and the brush cap closes the motor.")
+            return Result(
+                passed=False,
+                headline="The shaft is misaligned",
+                detail="Rotate the armature parallel to the motor axis.",
+            )
+        return Result(
+            passed=True,
+            headline="Assembly fits",
+            detail="The shaft is aligned and the brush cap closes the motor.",
+        )
     if isinstance(activity, Prediction):
         return prediction_result(activity, reference_voltage)
     if activity.cause != "lead-a-open":
-        return Result(passed=False, headline="The evidence does not support that cause",
-                      detail="Check the voltage at the source and compare the two isolated leads.")
+        return Result(
+            passed=False,
+            headline="The evidence does not support that cause",
+            detail="Check the voltage at the source and compare the two isolated leads.",
+        )
     if not {"lead-a", "current"}.issubset(activity.evidence):
-        return Result(passed=False, headline="Support the diagnosis with two readings",
-                      detail="Cite the measurement locating the break and the reading showing its effect on the loop.")
-    return Result(passed=True, headline="Open lead confirmed", detail="Lead A failed continuity. Its break explains the zero loop current despite a live supply.")
+        return Result(
+            passed=False,
+            headline="Support the diagnosis with two readings",
+            detail="Cite the measurement locating the break and the reading showing its effect on the loop.",
+        )
+    return Result(
+        passed=True,
+        headline="Open lead confirmed",
+        detail="Lead A failed continuity. Its break explains the zero loop current despite a live supply.",
+    )

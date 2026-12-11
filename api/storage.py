@@ -3,17 +3,27 @@
 import hashlib
 import os
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import HTTPException
-from sqlalchemy import JSON, Boolean, ForeignKey, Index, Integer, String, UniqueConstraint, create_engine, func, select
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    create_engine,
+    func,
+    select,
+)
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .lesson import Prediction, Submission, evaluate
-
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -43,7 +53,12 @@ class Attempt(Base):
     recorded_at: Mapped[str] = mapped_column(String(40))
 
     def public(self):
-        return {"id": self.request_id, "inputs": self.inputs, "result": self.result, "recorded_at": self.recorded_at}
+        return {
+            "id": self.request_id,
+            "inputs": self.inputs,
+            "result": self.result,
+            "recorded_at": self.recorded_at,
+        }
 
 
 def database(url: str | None):
@@ -55,7 +70,9 @@ def database(url: str | None):
     parsed = make_url(url)
     if parsed.drivername == "postgresql":
         parsed = parsed.set(drivername="postgresql+psycopg")
-    options = {"check_same_thread": False, "timeout": 15} if parsed.get_backend_name() == "sqlite" else {}
+    options = (
+        {"check_same_thread": False, "timeout": 15} if parsed.get_backend_name() == "sqlite" else {}
+    )
     return create_engine(parsed, connect_args=options, pool_pre_ping=True)
 
 
@@ -74,20 +91,37 @@ def new_learner(db: Session) -> tuple[Learner, str]:
 
 
 def progress(db: Session, learner: Learner) -> dict:
-    own = Attempt.learner_id == learner.id
-    # At most two representative rows per module, regardless of history length.
-    groups = select(func.max(Attempt.seq)).where(own).group_by(Attempt.module, Attempt.passed)
-    recent_by_outcome = db.scalars(select(Attempt).where(Attempt.seq.in_(groups)).order_by(Attempt.seq.desc()))
+    # Read the notebook, count and module completions from the same database snapshot.
+    newest = Attempt.seq.desc()
+    ranked = (
+        select(
+            Attempt.seq,
+            func.row_number().over(order_by=newest).label("position"),
+            func.row_number()
+            .over(partition_by=(Attempt.module, Attempt.passed), order_by=newest)
+            .label("in_group"),
+            func.count().over().label("total"),
+        )
+        .where(Attempt.learner_id == learner.id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(Attempt, ranked.c.position, ranked.c.total)
+        .join(ranked, Attempt.seq == ranked.c.seq)
+        .where((ranked.c.position <= 12) | (ranked.c.in_group == 1))
+        .order_by(ranked.c.position)
+    )
     latest, completed = {}, {}
-    for attempt in recent_by_outcome:
-        latest.setdefault(attempt.module, attempt.public())
+    history = []
+    total = 0
+    for attempt, position, total in rows:
+        entry = attempt.public()
+        latest.setdefault(attempt.module, entry)
         if attempt.passed:
-            completed[attempt.module] = attempt.public()
-    history = db.scalars(select(Attempt).where(own).order_by(Attempt.seq.desc()).limit(12))
-    return {
-        "latest": latest, "completed": completed, "history": [a.public() for a in history],
-        "total": db.scalar(select(func.count()).select_from(Attempt).where(own)),
-    }
+            completed.setdefault(attempt.module, entry)
+        if position <= 12:
+            history.append(entry)
+    return {"latest": latest, "completed": completed, "history": history, "total": total}
 
 
 def save_attempt(db: Session, learner: Learner, submission: Submission) -> Attempt:
@@ -107,16 +141,28 @@ def save_attempt(db: Session, learner: Learner, submission: Submission) -> Attem
 
     baseline = 6.0
     if isinstance(activity, Prediction) and activity.lab_run:
-        parent = db.scalar(select(Attempt).where(Attempt.learner_id == learner.id, Attempt.request_id == str(activity.lab_run),
-                                                 Attempt.module == "lab", Attempt.passed.is_(True)))
+        parent = db.scalar(
+            select(Attempt).where(
+                Attempt.learner_id == learner.id,
+                Attempt.request_id == str(activity.lab_run),
+                Attempt.module == "lab",
+                Attempt.passed.is_(True),
+            )
+        )
         if parent is None:
             raise HTTPException(422, "Select a successful Lab trial from this learning record.")
         baseline = parent.inputs["volts"]
 
     result = evaluate(activity, baseline)
-    attempt = Attempt(learner_id=learner.id, request_id=key, module=activity.module, inputs=inputs,
-                      result=result.model_dump(mode="json"), passed=result.passed,
-                      recorded_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    attempt = Attempt(
+        learner_id=learner.id,
+        request_id=key,
+        module=activity.module,
+        inputs=inputs,
+        result=result.model_dump(mode="json"),
+        passed=result.passed,
+        recorded_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    )
     db.add(attempt)
     try:
         db.commit()

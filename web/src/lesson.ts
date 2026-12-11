@@ -1,0 +1,144 @@
+import { Blocks, Camera, FlaskConical, Search, SlidersHorizontal } from 'lucide-react'
+
+export const modules = {
+  explore: {
+    name: 'Explore',
+    verb: 'Observe',
+    icon: Camera,
+    color: '#68e2e8',
+    title: 'Look inside a DC motor',
+    intro: 'Inspect the reference motor and identify the interaction that makes the shaft turn.',
+  },
+  lab: {
+    name: 'Lab',
+    verb: 'Experiment',
+    icon: FlaskConical,
+    color: '#7bd0ff',
+    title: 'Close the circuit',
+    intro: 'Connect a series LED circuit and tune its current to the 5–15 mA operating range.',
+  },
+  construct: {
+    name: 'Construct',
+    verb: 'Build',
+    icon: Blocks,
+    color: '#90b6ff',
+    title: 'Assemble the motor',
+    intro: 'Fit the three components into their stations and align the armature with the shaft axis.',
+  },
+  'what-if': {
+    name: 'What If?',
+    verb: 'Predict',
+    icon: SlidersHorizontal,
+    color: '#bcaaff',
+    title: 'Change one condition',
+    intro: 'Make a prediction, run a model, and compare the new reading with the reference.',
+  },
+  investigate: {
+    name: 'Investigate',
+    verb: 'Diagnose',
+    icon: Search,
+    color: '#d6b2f6',
+    title: 'The motor stopped mid-test',
+    intro:
+      'Review a controlled set of readings. Locate the fault and cite the evidence that supports it.',
+  },
+} as const
+
+export type Module = keyof typeof modules
+export const route: Module[] = ['explore', 'lab', 'construct', 'what-if', 'investigate']
+export type Part = 'housing' | 'armature' | 'cap'
+export type Slots = [Part | null, Part | null, Part | null]
+export type Principle = 'electromagnetism' | 'gravity' | 'thermal expansion'
+export type EvidenceId = 'supply' | 'current' | 'lead-a' | 'lead-b'
+export type Direction = 'rise' | 'fall' | 'same'
+export type Circuit = {
+  module: 'lab'
+  volts: number
+  ohms: number
+  links: [boolean, boolean, boolean]
+  forward: boolean
+}
+export type Assembly = { module: 'construct'; slots: Slots; shaft_angle: 0 | 90 }
+export type Prediction = {
+  module: 'what-if'
+  model: 'motor' | 'resistor'
+  setting: number
+  prediction: Direction
+  lab_run: string | null
+}
+export type Diagnosis = {
+  module: 'investigate'
+  cause: 'lead-a-open' | 'dead-supply' | 'jammed-shaft'
+  evidence: EvidenceId[]
+}
+export type Activity =
+  { module: 'explore'; principle: Principle } | Circuit | Assembly | Prediction | Diagnosis
+export type Point = [number, number]
+export interface Plot {
+  x_label: string
+  y_label: string
+  points: Point[]
+  baseline: Point
+  trial: Point
+}
+export interface Result {
+  passed: boolean
+  headline: string
+  detail: string
+  readings: Record<string, string>
+  plot: Plot | null
+}
+export interface Attempt {
+  id: string
+  inputs: Activity
+  result: Result
+  recorded_at: string
+}
+export interface Progress {
+  completed: Partial<Record<Module, Attempt>>
+  latest: Partial<Record<Module, Attempt>>
+  history: Attempt[]
+  total: number
+}
+export interface Evidence {
+  id: EvidenceId
+  name: string
+  reading: string
+  note: string
+}
+export interface Session {
+  progress: Progress
+  evidence: Evidence[]
+  gemini: boolean
+}
+export interface TrialProps {
+  session: Session
+  busy: boolean
+  save: (activity: Activity) => void
+}
+
+export async function post<T>(path: string, value?: unknown, signal?: AbortSignal): Promise<T> {
+  const binary = value instanceof Blob
+  const response = await fetch(`/api/${path}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    signal,
+    headers: value === undefined ? {} : { 'Content-Type': binary ? value.type : 'application/json' },
+    body: value === undefined ? undefined : binary ? value : JSON.stringify(value),
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    if (response.status === 401)
+      throw new Error('Your learner session has expired. Reload this page to start again.')
+    throw new Error(
+      typeof error.detail === 'string'
+        ? error.detail
+        : `The workbench could not complete the request (${response.status}).`,
+    )
+  }
+  return response.json()
+}
+
+export function message(error: unknown) {
+  return error instanceof Error ? error.message : 'Something interrupted the request. Please try again.'
+}
