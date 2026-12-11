@@ -34,25 +34,33 @@ function SaveButton({ busy, disabled, label }: { busy: boolean; disabled?: boole
   )
 }
 
-export function Explore({ session, busy, save }: TrialProps) {
+export function Explore({
+  session,
+  busy,
+  save,
+  selected,
+  onSelect,
+  moving,
+}: TrialProps & { selected: Part; onSelect: (part: Part) => void; moving: boolean }) {
   const prior = session.progress.latest.explore?.inputs
-  const [selected, setSelected] = useState<Part>('housing')
   const [principle, setPrinciple] = useState<Principle | ''>(
     prior?.module === 'explore' ? prior.principle : '',
   )
   return (
     <>
-      <section className="panel">
-        <div className="panel-label">Reference specimen / DC motor</div>
-        <Simulation kind="explore" selected={selected} onSelect={setSelected} />
-        <div className="segments" aria-label="Motor components">
-          {partIds.map((p) => (
-            <button key={p} aria-pressed={p === selected} onClick={() => setSelected(p)}>
-              {parts[p].name}
-            </button>
-          ))}
+      <section className="panel specimen-sheet">
+        <Simulation kind="explore" selected={selected} onSelect={onSelect} moving={moving} />
+        <div className="component-index">
+          <div className="panel-label">Component index</div>
+          <div className="segments" role="group" aria-label="Motor components">
+            {partIds.map((p) => (
+              <button key={p} type="button" aria-pressed={p === selected} onClick={() => onSelect(p)}>
+                {parts[p].name}
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="part-detail" aria-live="polite">
+        <p key={selected} className="part-detail" aria-live="polite">
           {parts[selected].detail}
         </p>
         <PhotoExplorer enabled={session.gemini} />

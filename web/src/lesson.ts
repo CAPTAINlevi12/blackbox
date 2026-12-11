@@ -18,7 +18,7 @@ export const modules = {
     icon: Camera,
     color: '#006c70',
     title: 'Look inside a DC motor',
-    intro: 'Inspect the reference motor and identify the interaction that makes the shaft turn.',
+    intro: 'Separate the parts, turn the shaft by hand, and compare the cutaway with the real motor.',
   },
   lab: {
     name: 'Lab',
