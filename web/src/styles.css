@@ -246,19 +246,8 @@ footer {
 .hero .primary {
   margin-top: 24px;
 }
-.hero-art,
-.motor-figure,
-.bench-grid {
-  background: #0b1c29;
-  border-radius: 7px;
-}
 .hero-art {
-  overflow: hidden;
-  border: 1px solid var(--line);
-}
-.motor-figure {
-  width: 100%;
-  max-height: 280px;
+  min-width: 0;
 }
 .primary,
 .secondary,
@@ -570,17 +559,12 @@ legend {
   font-size: 0.78rem;
   margin: 12px 0 17px;
 }
-.bench-grid,
 .assembly-stations {
   background-color: #0b1c29;
   background-image:
     linear-gradient(#1c3141 1px, transparent 1px), linear-gradient(90deg, #1c3141 1px, transparent 1px);
   background-size: 18px 18px;
   border: 1px solid var(--line);
-}
-.bench-grid svg {
-  width: 100%;
-  height: 200px;
 }
 .meter {
   display: flex;
@@ -643,7 +627,7 @@ output {
 }
 .station-target {
   width: 100%;
-  min-height: 115px;
+  min-height: 65px;
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -660,34 +644,6 @@ output {
 }
 .station-target b {
   font-size: 0.76rem;
-}
-.part-shape {
-  width: 40px;
-  height: 22px;
-  border: 2px solid #85b1cb;
-  border-radius: 42%;
-  display: block;
-}
-.part-shape.empty {
-  border: 1px dashed #56707f;
-}
-.part-shape.housing {
-  width: 30px;
-  height: 26px;
-  border: 5px double #88ccd9;
-}
-.part-shape.armature {
-  background: repeating-linear-gradient(100deg, #795741 0 3px, #dbab82 3px 5px);
-  border-color: #edbd8e;
-}
-.part-shape.cap {
-  width: 23px;
-  height: 27px;
-  border: 3px double #bcaaff;
-  background: #3b4059;
-}
-.part-shape.across {
-  transform: rotate(90deg);
 }
 .remove-part {
   position: absolute;
@@ -885,12 +841,6 @@ output {
   .hero,
   .workspace-grid {
     grid-template-columns: 1fr;
-  }
-  .hero-art {
-    max-height: 166px;
-  }
-  .hero-art svg {
-    height: 164px;
   }
   .module-map {
     grid-template-columns: repeat(auto-fit, minmax(103px, 1fr));

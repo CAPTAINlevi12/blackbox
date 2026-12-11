@@ -42,20 +42,29 @@ class Assembly(Input):
         return self
 
 
-class Prediction(Input):
-    module: Literal["what-if"]
+class ModelSetting(Input):
     model: Literal["motor", "resistor"]
     setting: float
-    prediction: Direction
-    lab_run: UUID | None = None
 
     @model_validator(mode="after")
     def supported_range(self):
         if self.model == "motor":
             if not 0 <= self.setting <= 12:
                 raise ValueError("The motor supply must be between 0 and 12 V.")
-        elif not 5 <= self.setting <= 80 or self.lab_run is not None:
+        elif not 5 <= self.setting <= 80:
             raise ValueError("The resistor model uses 5–80 Ω and a fixed 12 V supply.")
+        return self
+
+
+class Prediction(ModelSetting):
+    module: Literal["what-if"]
+    prediction: Direction
+    lab_run: UUID | None = None
+
+    @model_validator(mode="after")
+    def supported_reference(self):
+        if self.model == "resistor" and self.lab_run is not None:
+            raise ValueError("Only a motor trial can use a saved Lab voltage.")
         return self
 
 
@@ -153,6 +162,16 @@ def motor_rpm(voltage: float) -> float:
     return max(0, voltage - 0.5 * 2) / 0.02 * 60 / (2 * pi)
 
 
+def resistor_ma(resistance: float) -> float:
+    return 12000 / resistance
+
+
+def model_preview(activity: ModelSetting) -> dict:
+    if activity.model == "motor":
+        return {"value": motor_rpm(activity.setting), "unit": "rpm"}
+    return {"value": resistor_ma(activity.setting), "unit": "mA"}
+
+
 def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
     if activity.model == "motor":
         model = motor_rpm
@@ -160,10 +179,6 @@ def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
         x_label, y_label = "Supply (V)", "Speed (rpm)"
         detail = "Fixed-load model: ω = max(0, V − I·R) / kₑ, converted to rpm."
     else:
-
-        def resistor_ma(resistance: float) -> float:
-            return 12000 / resistance
-
         model = resistor_ma
         baseline, inputs, unit = 20.0, range(5, 81), "mA"
         x_label, y_label = "Resistance (Ω)", "Current (mA)"

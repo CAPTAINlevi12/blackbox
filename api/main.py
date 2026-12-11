@@ -10,7 +10,16 @@ from starlette.concurrency import run_in_threadpool
 
 from . import storage
 from .guide import MAX_IMAGE_BYTES, MIME_FORMAT, Gemini, GuideUnavailable, prepare_image
-from .lesson import EVIDENCE, HINTS, Circuit, Module, Submission, circuit_result
+from .lesson import (
+    EVIDENCE,
+    HINTS,
+    Circuit,
+    ModelSetting,
+    Module,
+    Submission,
+    circuit_result,
+    model_preview,
+)
 
 COOKIE = "blackbox_learner"
 
@@ -75,6 +84,10 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     @app.post("/api/lab/preview")
     def preview(activity: Circuit):
         return circuit_result(activity)
+
+    @app.post("/api/what-if/preview")
+    def preview_model(activity: ModelSetting):
+        return model_preview(activity)
 
     @app.post("/api/attempts")
     def submit(submission: Submission, learner: Learner, db: Db):

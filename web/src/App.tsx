@@ -12,7 +12,8 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
-import { MotorFigure, ResultPlot } from './Diagrams'
+import ResultPlot from './ResultPlot'
+import Simulation from './Simulation'
 import { message, modules, post, route } from './lesson'
 import type { Activity, Attempt, Module, Progress, Session, TrialProps } from './lesson'
 
@@ -164,7 +165,7 @@ function Overview({ progress }: { progress: Progress }) {
           </a>
         </div>
         <div className="hero-art">
-          <MotorFigure />
+          <Simulation kind="overview" />
         </div>
       </section>
       <div className="section-heading">

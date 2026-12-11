@@ -6,11 +6,13 @@ BLACKBOX is an experiential learning workspace. The first playable lesson follow
 
 | Activity | Try it in this build |
 | --- | --- |
-| **Explore** | Inspect the motor housing, armature and brush cap; explain what creates torque. Optionally capture or upload a still image for Gemini to describe. |
-| **Lab** | Wire a supported series circuit, flip the LED and change the supply or resistor. The live meter updates without creating a saved attempt. Aim for 5–15 mA. |
-| **Construct** | Drag parts or select a part and then a station. Align the shaft and test the assembly. |
-| **What If?** | Predict how voltage affects motor speed at a fixed load, or how resistance affects current at 12 V. Compare the reference and trial on a calculated curve. |
-| **Investigate** | Diagnose a stalled motor from a fixed incident record. Cite evidence for both the fault location and its effect on loop current. |
+| **Explore** | Orbit the 3D cutaway, separate the motor parts, pick a component and turn the rotor. Optionally capture or upload a still image for Gemini to describe. |
+| **Lab** | Tap a 3D jumper to unplug or reconnect it; tap the LED to reverse it. Change voltage or resistance and watch the current markers, LED and meter. Aim for 5–15 mA. |
+| **Construct** | Drag parts from the front tray onto the numbered 3D stations, or tap a part and then a station. Rotate the armature and test the fit. A passing test shows the assembled motor turning. |
+| **What If?** | Adjust the motor voltage or resistor on the 3D bench. The server model drives the preview; submit a prediction to record the trial and curve. Shaft motion on the motor bench is slowed by a factor of 60 so it can be inspected. |
+| **Investigate** | Probe the live supply and current, isolate power, then probe each lead. Cite measurements from the fixed case to explain why the motor stopped. |
+
+The Three.js workbenches use WebGL 2. Drag the background to orbit, scroll or pinch to zoom, or use the reset and full-screen buttons. With the viewport focused, arrow keys orbit and `+` / `−` zoom. Equivalent lesson controls are available outside the canvas, including tap-to-place assembly and diagnostic probes. Previews do not write notebook entries.
 
 ## Run locally
 
@@ -49,4 +51,4 @@ uv run --frozen pytest -q
 npm --prefix web run build
 ```
 
-`api/lesson.py` holds the models, evidence and grading. `api/storage.py` stores learners and trials. `api/guide.py` handles the optional Gemini call, while `api/main.py` exposes the endpoints. `web/src/` contains the React/TypeScript workbench, its interactive SVG diagrams and the Tailwind/CSS styling. The tests cover model boundaries, the linked path, browser isolation, concurrent retries and image handling.
+`api/lesson.py` holds the models, evidence and grading. `api/storage.py` stores learners and trials. `api/guide.py` handles the optional Gemini call, while `api/main.py` exposes the endpoints. The Three.js / React Three Fiber scenes live in `web/src/simulation/`; their component state also drives the keyboard controls and notebook submissions. The tests cover model boundaries, preview readings, the linked path, browser isolation, concurrent retries and image handling.

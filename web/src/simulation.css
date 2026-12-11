@@ -1,0 +1,156 @@
+.sim-stage {
+  background: #0c1c29;
+  border: 1px solid #375262;
+  border-radius: 9px;
+  overflow: hidden;
+  min-width: 0;
+}
+.sim-header,
+.sim-tools,
+.sim-caption {
+  padding: 8px 12px;
+}
+.sim-header,
+.sim-header > span,
+.sim-camera-tools,
+.sim-tools,
+.sim-tools button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sim-header {
+  justify-content: space-between;
+  border-bottom: 1px solid #2a414f;
+  background: #132733;
+}
+.sim-header > span {
+  font-size: 0.8rem;
+  font-weight: 680;
+  color: #e1edf0;
+}
+.sim-header > span > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.sim-camera-tools {
+  gap: 1px;
+}
+.sim-camera-tools button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  color: #bdcfd9;
+}
+.sim-tools button:hover,
+.sim-camera-tools button:hover {
+  background: #2b4556;
+  color: white;
+}
+.sim-surface {
+  position: relative;
+  height: clamp(285px, 31vw, 445px);
+  touch-action: none;
+  cursor: grab;
+}
+.sim-surface:active {
+  cursor: grabbing;
+}
+.sim-surface:focus-visible {
+  outline-offset: -3px;
+}
+.sim-surface canvas {
+  touch-action: none;
+}
+.hero-art .sim-surface {
+  height: clamp(180px, 16.5vw, 250px);
+}
+.sim-tools {
+  flex-wrap: wrap;
+  border-top: 1px solid #2c424e;
+  gap: 6px;
+}
+.sim-tools span {
+  margin-right: auto;
+  color: #b1c9d6;
+  font:
+    600 0.73rem/1.4 ui-monospace,
+    monospace;
+}
+.sim-tools button {
+  border: 1px solid #385360;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: #192f3f;
+  color: #d6e5ed;
+  font-size: 0.77rem;
+}
+.sim-tools button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: #567986;
+}
+.sim-caption {
+  color: #c2d4df;
+  font-size: 0.76rem;
+  line-height: 1.48;
+}
+.sim-caption span {
+  color: #94afbe;
+}
+.sim-stage:fullscreen {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+.sim-stage:fullscreen .sim-surface {
+  flex: 1;
+  height: auto;
+}
+.sim-stage:fullscreen .sim-caption {
+  padding-bottom: 15px;
+}
+.scene-fallback {
+  padding: 20px;
+  min-height: 115px;
+  color: #beced8;
+  background: #152735;
+  border-radius: 6px;
+}
+.scene-fallback p {
+  margin: 8px 0;
+}
+.probe-controls {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.probe-controls button {
+  font-size: 0.78rem;
+  padding: 6px 9px;
+}
+.probe-status {
+  padding: 9px 12px;
+  background: #0c1c29;
+  color: #d0e3ec;
+  font-size: 0.88rem;
+}
+.sim-stage + .reference-readout {
+  margin-top: 13px;
+}
+@media (max-width: 480px) {
+  .sim-header,
+  .sim-tools,
+  .sim-caption {
+    padding-inline: 8px;
+  }
+  .sim-camera-tools button {
+    width: 25px;
+  }
+  .sim-surface {
+    height: 305px;
+  }
+}

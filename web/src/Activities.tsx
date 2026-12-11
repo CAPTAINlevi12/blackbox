@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight, GripVertical, RotateCw, X } from 'lucide-react'
-import { CircuitFigure, MotorFigure } from './Diagrams'
+import Simulation from './Simulation'
+import { partIds, parts, stations } from './simulation/types'
+import { usePreview } from './usePreview'
 import PhotoExplorer from './PhotoExplorer'
-import { message, post } from './lesson'
 import type {
   Circuit,
   Diagnosis,
@@ -15,24 +16,6 @@ import type {
   Slots,
   TrialProps,
 } from './lesson'
-
-const parts = {
-  housing: {
-    name: 'Magnet housing',
-    detail: 'The stationary frame holds permanent magnets. Their field surrounds the rotating coil.',
-  },
-  armature: {
-    name: 'Armature',
-    detail:
-      'Copper windings carry current. Forces on opposite sides of each coil create a turning moment.',
-  },
-  cap: {
-    name: 'Brush cap',
-    detail:
-      'Stationary brushes deliver current to the rotating commutator, which switches the winding connections.',
-  },
-}
-const partIds = Object.keys(parts) as Part[]
 
 function SaveButton({ busy, disabled, label }: { busy: boolean; disabled?: boolean; label: string }) {
   return (
@@ -53,7 +36,7 @@ export function Explore({ session, busy, save }: TrialProps) {
     <>
       <section className="panel">
         <div className="panel-label">Reference specimen / DC motor</div>
-        <MotorFigure highlight={selected} />
+        <Simulation kind="explore" selected={selected} onSelect={setSelected} />
         <div className="segments" aria-label="Motor components">
           {partIds.map((p) => (
             <button key={p} aria-pressed={p === selected} onClick={() => setSelected(p)}>
@@ -106,26 +89,7 @@ const startingCircuit: Circuit = {
 export function Lab({ session, busy, save }: TrialProps) {
   const prior = session.progress.latest.lab?.inputs
   const [circuit, setCircuit] = useState<Circuit>(prior?.module === 'lab' ? prior : startingCircuit)
-  const [preview, setPreview] = useState<Result | null>(null)
-  const [error, setError] = useState('')
-  const [retry, setRetry] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    setPreview(null)
-    setError('')
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await post<Result>('lab/preview', circuit, controller.signal)
-        if (!controller.signal.aborted) setPreview(result)
-      } catch (e) {
-        if (!controller.signal.aborted) setError(message(e))
-      }
-    }, 120)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [circuit, retry])
+  const { data: preview, error, retry } = usePreview<Result>('lab/preview', circuit)
   function toggleWire(i: number) {
     const links: Circuit['links'] = [...circuit.links]
     links[i] = !links[i]
@@ -143,9 +107,13 @@ export function Lab({ session, busy, save }: TrialProps) {
         <div className="panel-label">Virtual electronics bench</div>
         <span className="tag">Series circuit</span>
       </div>
-      <div className="bench-grid">
-        <CircuitFigure circuit={circuit} lit={parseFloat(preview?.readings.Current ?? '0') > 0} />
-      </div>
+      <Simulation
+        kind="lab"
+        circuit={circuit}
+        current={parseFloat(preview?.readings.Current ?? '0')}
+        onWire={toggleWire}
+        onFlip={() => setCircuit({ ...circuit, forward: !circuit.forward })}
+      />
       <div className="meter" aria-live="polite">
         <div>
           <small>AMMETER</small>
@@ -156,7 +124,7 @@ export function Lab({ session, busy, save }: TrialProps) {
       {error && (
         <p className="error" role="alert">
           {error}{' '}
-          <button type="button" className="text-button" onClick={() => setRetry((n) => n + 1)}>
+          <button type="button" className="text-button" onClick={retry}>
             Retry meter
           </button>
         </p>
@@ -222,25 +190,55 @@ export function Construct({ session, busy, save }: TrialProps) {
   )
   const [angle, setAngle] = useState<0 | 90>(prior?.module === 'construct' ? prior.shaft_angle : 90)
   const [held, setHeld] = useState<Part | null>(null)
+  const [showFit, setShowFit] = useState(false)
+  const verified = session.progress.latest.construct
+  const tested =
+    verified?.inputs.module === 'construct' &&
+    verified.result.passed &&
+    verified.inputs.shaft_angle === angle &&
+    verified.inputs.slots.every((p, i) => p === slots[i])
   function place(part: Part, station: number) {
     const updated = slots.map((p) => (p === part ? null : p)) as Slots
     updated[station] = part
     setSlots(updated)
     setHeld(null)
+    setShowFit(false)
+  }
+  function remove(part: Part) {
+    setSlots((current) => current.map((p) => (p === part ? null : p)) as Slots)
+    setShowFit(false)
+    setHeld(null)
+  }
+  function rotate() {
+    setShowFit(false)
+    setAngle((current) => (current === 0 ? 90 : 0))
   }
   return (
     <form
       className="panel"
       onSubmit={(e) => {
         e.preventDefault()
+        setShowFit(true)
         save({ module: 'construct', slots, shaft_angle: angle })
       }}
     >
       <div className="panel-label">Virtual assembly bench</div>
       <h2>Three parts. One shaft axis.</h2>
-      <p>
-        Pick a component, then choose a station. You can also drag parts from the tray. Placing a part
-        replaces the current occupant.
+      <Simulation
+        kind="construct"
+        slots={slots}
+        angle={angle}
+        held={held}
+        onSelect={setHeld}
+        onPlace={place}
+        onRemove={remove}
+        onRotate={rotate}
+        running={Boolean(showFit && tested)}
+        onStop={() => setShowFit(false)}
+      />
+      <p className="small-note">
+        Seat the components, align the shaft, then test your assembly. You can also place or remove parts
+        with the controls below.
       </p>
       <div className="tray">
         {partIds.map((p) => (
@@ -261,7 +259,7 @@ export function Construct({ session, busy, save }: TrialProps) {
         ))}
       </div>
       <div className="assembly-stations">
-        {['Field frame', 'Rotating core', 'End closure'].map((name, i) => (
+        {stations.map((name, i) => (
           <div
             key={name}
             className="station"
@@ -282,9 +280,6 @@ export function Construct({ session, busy, save }: TrialProps) {
               <small>
                 0{i + 1} / {name}
               </small>
-              <span
-                className={`part-shape ${slots[i] ?? 'empty'} ${slots[i] === 'armature' && angle === 90 ? 'across' : ''}`}
-              />
               <b>{slots[i] ? parts[slots[i]!].name : 'Empty station'}</b>
             </button>
             {slots[i] && (
@@ -292,11 +287,7 @@ export function Construct({ session, busy, save }: TrialProps) {
                 className="remove-part"
                 type="button"
                 aria-label={`Clear ${name}`}
-                onClick={() => {
-                  const next: Slots = [...slots]
-                  next[i] = null
-                  setSlots(next)
-                }}
+                onClick={() => remove(slots[i]!)}
               >
                 <X size={13} />
               </button>
@@ -308,7 +299,7 @@ export function Construct({ session, busy, save }: TrialProps) {
         <span>
           Shaft alignment <strong>{angle}°</strong>
         </span>
-        <button className="secondary" type="button" onClick={() => setAngle(angle === 0 ? 90 : 0)}>
+        <button className="secondary" type="button" onClick={rotate}>
           <RotateCw size={15} />
           Rotate armature
         </button>
@@ -328,6 +319,13 @@ export function WhatIf({ session, busy, save }: TrialProps) {
   const [direction, setDirection] = useState<Direction | ''>('')
   const motor = model === 'motor'
   const reference = motor ? baseline : 20
+  const inputs = useMemo(() => ({ model, setting }), [model, setting])
+  const preview = usePreview<{ value: number; unit: string }>('what-if/preview', inputs)
+  function adjust(step: -1 | 1) {
+    setSetting((current) =>
+      Math.min(motor ? 12 : 80, Math.max(motor ? 0 : 5, current + step * (motor ? 0.5 : 1))),
+    )
+  }
   function switchModel(value: Prediction['model']) {
     setModel(value)
     setDirection('')
@@ -358,6 +356,21 @@ export function WhatIf({ session, busy, save }: TrialProps) {
           Ohm’s law
         </button>
       </div>
+      <Simulation
+        kind="what-if"
+        model={model}
+        setting={setting}
+        value={preview.data?.value ?? null}
+        onAdjust={adjust}
+      />
+      {preview.error && (
+        <p className="error" role="alert">
+          {preview.error}{' '}
+          <button type="button" className="text-button" onClick={preview.retry}>
+            Retry model
+          </button>
+        </p>
+      )}
       <div className="reference-readout">
         <small>{motor && savedLab ? 'REFERENCE FROM YOUR LAB' : 'REFERENCE TRIAL'}</small>
         <strong>
@@ -409,6 +422,26 @@ export function Investigate({ session, busy, save }: TrialProps) {
   const initial = prior?.module === 'investigate' ? prior : null
   const [cited, setCited] = useState<EvidenceId[]>(initial?.evidence ?? [])
   const [cause, setCause] = useState<Diagnosis['cause'] | ''>(initial?.cause ?? '')
+  const [probed, setProbed] = useState<EvidenceId[]>(initial?.evidence ?? [])
+  const [isolated, setIsolated] = useState(false)
+  const [active, setActive] = useState<EvidenceId | null>(null)
+  const [notice, setNotice] = useState('')
+  const reading = session.evidence.find((item) => item.id === active)
+  function probe(id: EvidenceId) {
+    const continuity = id === 'lead-a' || id === 'lead-b'
+    if (continuity !== isolated) {
+      setActive(null)
+      setNotice(
+        continuity
+          ? 'Isolate the power before probing lead continuity.'
+          : 'Switch the supply on to take a live reading.',
+      )
+      return
+    }
+    setActive(id)
+    setNotice('')
+    setProbed((previous) => (previous.includes(id) ? previous : [...previous, id]))
+  }
   return (
     <form
       className="panel"
@@ -421,10 +454,42 @@ export function Investigate({ session, busy, save }: TrialProps) {
         <div className="panel-label">Incident file / M-01</div>
         <span className="tag">Simulated evidence</span>
       </div>
-      <h2>Inspect the test log</h2>
-      <p>
-        The motor stopped during a bench test. The technician recorded the live readings, disconnected
-        power, and checked each isolated lead.
+      <h2>Probe the stalled motor</h2>
+      <div className="segments" aria-label="Diagnostic power mode">
+        {[false, true].map((off) => (
+          <button
+            type="button"
+            key={String(off)}
+            aria-pressed={isolated === off}
+            onClick={() => {
+              setIsolated(off)
+              setActive(null)
+              setNotice('')
+            }}
+          >
+            {off ? 'Isolate power' : 'Supply on'}
+          </button>
+        ))}
+      </div>
+      <Simulation
+        kind="investigate"
+        isolated={isolated}
+        active={active}
+        reading={reading?.reading ?? ''}
+        onProbe={probe}
+      />
+      <div className="probe-controls" aria-label="Test points">
+        {session.evidence.map((e) => (
+          <button className="secondary" type="button" key={e.id} onClick={() => probe(e.id)}>
+            Probe {e.name.toLowerCase()}
+          </button>
+        ))}
+      </div>
+      <p className="probe-status" role="status">
+        {notice ||
+          (reading
+            ? `${reading.name}: ${reading.reading}. ${reading.note}`
+            : 'Choose a point on the bench to measure it.')}
       </p>
       <fieldset>
         <legend>Cite the evidence for your diagnosis</legend>
@@ -433,6 +498,7 @@ export function Investigate({ session, busy, save }: TrialProps) {
             <label key={e.id}>
               <input
                 type="checkbox"
+                disabled={!probed.includes(e.id)}
                 checked={cited.includes(e.id)}
                 onChange={(ev) =>
                   setCited(ev.target.checked ? [...cited, e.id] : cited.filter((id) => id !== e.id))
@@ -442,7 +508,7 @@ export function Investigate({ session, busy, save }: TrialProps) {
                 <b>{e.name}</b>
                 <small>{e.note}</small>
               </span>
-              <strong>{e.reading}</strong>
+              <strong>{probed.includes(e.id) ? e.reading : 'Not measured'}</strong>
             </label>
           ))}
         </div>

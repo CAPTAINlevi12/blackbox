@@ -1,0 +1,58 @@
+import type { Circuit, EvidenceId, Part, Slots } from '../lesson'
+
+export const parts = {
+  housing: {
+    name: 'Magnet housing',
+    detail:
+      'The fixed housing holds two permanent magnets. Their field crosses the gap around the armature.',
+  },
+  armature: {
+    name: 'Armature',
+    detail:
+      'The copper-wound rotor turns with the steel shaft. Current in its coils interacts with the magnetic field.',
+  },
+  cap: {
+    name: 'Brush cap',
+    detail:
+      'The stationary brushes contact the segmented commutator, switching current between windings as the shaft turns.',
+  },
+} as const
+export const partIds: Part[] = ['housing', 'armature', 'cap']
+export const stations = ['Field frame', 'Rotating core', 'End closure']
+
+export type SimulationProps =
+  | { kind: 'overview' }
+  | { kind: 'explore'; selected: Part; onSelect: (part: Part) => void }
+  | {
+      kind: 'construct'
+      slots: Slots
+      angle: 0 | 90
+      held: Part | null
+      onSelect: (part: Part) => void
+      onPlace: (part: Part, index: number) => void
+      onRemove: (part: Part) => void
+      onRotate: () => void
+      running: boolean
+      onStop: () => void
+    }
+  | {
+      kind: 'lab'
+      circuit: Circuit
+      current: number
+      onWire: (index: number) => void
+      onFlip: () => void
+    }
+  | {
+      kind: 'what-if'
+      model: 'motor' | 'resistor'
+      setting: number
+      value: number | null
+      onAdjust: (direction: -1 | 1) => void
+    }
+  | {
+      kind: 'investigate'
+      isolated: boolean
+      active: EvidenceId | null
+      reading: string
+      onProbe: (probe: EvidenceId) => void
+    }

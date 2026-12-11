@@ -197,3 +197,17 @@ def test_completed_trials_survive_notebook_pagination(client):
     assert all(not attempt["result"]["passed"] for attempt in profile["history"])
     assert profile["completed"]["lab"]["id"] == passed["id"]
     assert profile["latest"]["lab"] == profile["history"][0]
+
+
+@pytest.mark.parametrize(
+    ("model", "setting", "unit"), [("motor", 0, "rpm"), ("motor", 9, "rpm"), ("resistor", 40, "mA")]
+)
+def test_3d_preview_matches_saved_model_without_recording_a_trial(client, model, setting, unit):
+    controls = {"model": model, "setting": setting}
+    preview = client.post("/api/what-if/preview", json=controls)
+    preview.raise_for_status()
+    assert preview.json()["unit"] == unit
+    assert client.post("/api/session").json()["progress"]["total"] == 0
+    saved = trial(client, controls | {"module": "what-if", "prediction": "rise"}).json()["attempt"]
+    assert round(preview.json()["value"], 3) == saved["result"]["plot"]["trial"][1]
+    assert client.post("/api/what-if/preview", json=controls | {"setting": -1}).status_code == 422
