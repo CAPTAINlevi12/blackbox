@@ -1,4 +1,15 @@
-import { Blocks, Camera, FlaskConical, Lightbulb, Search, SlidersHorizontal, Sun } from 'lucide-react'
+import {
+  Blocks,
+  Camera,
+  FlaskConical,
+  Lightbulb,
+  Search,
+  SlidersHorizontal,
+  Sun,
+  Timer,
+  Cog,
+  MoveVertical,
+} from 'lucide-react'
 
 export const modules = {
   explore: {
@@ -47,16 +58,44 @@ export const modules = {
 export type Module = keyof typeof modules
 export const modelBenches = {
   bulb: {
+    subject: '02 · Thermal emission',
     name: 'Electric bulb',
     icon: Lightbulb,
     rating: '6 V / 3 W',
-    description: 'Follow a tungsten filament from cold start to white heat.',
+    description:
+      'Why does a cold bulb draw so much current? Record its first five seconds, then watch what happens after power is removed.',
   },
   solar: {
+    subject: '03 · Photovoltaics',
     name: 'Solar panel',
     icon: Sun,
     rating: '100 W DC',
-    description: 'Tilt the panel into the beam and test what limits its output.',
+    description:
+      'Aim a 100 W panel at a direct beam, then change the light filter and cell temperature. Measure the available DC power.',
+  },
+  pendulum: {
+    name: 'Pendulum',
+    icon: Timer,
+    rating: 'Length, gravity and period',
+    subject: '04 · Oscillation',
+    description:
+      'Pull the bob aside and release it. Compare the swing on Earth, the Moon and Mars, or double the bob mass and measure what changes.',
+  },
+  gears: {
+    name: 'Gear train',
+    icon: Cog,
+    rating: 'Speed, torque and direction',
+    subject: '05 · Transmission',
+    description:
+      'Swap the input and output gears, then fit an idler. Follow a marked tooth to see where speed is traded for torque.',
+  },
+  hydraulics: {
+    name: 'Hydraulic lift',
+    icon: MoveVertical,
+    rating: 'Pressure, force and travel',
+    subject: '06 · Fluid mechanics',
+    description:
+      'Choose the two piston sizes and apply a pump stroke. Find the effort needed to raise the load, then measure how far the platform moves.',
   },
 } as const
 export type ModelBench = keyof typeof modelBenches
@@ -85,6 +124,50 @@ export type SolarReading = {
 }
 export type BulbTrial = BulbSettings & { module: 'bulb'; sample: number }
 export type SolarTrial = SolarSettings & { module: 'solar' }
+export type PendulumSettings = {
+  length_m: number
+  mass_g: number
+  angle_deg: number
+  world: 'earth' | 'moon' | 'mars'
+}
+export type GearSettings = {
+  driver: 12 | 18 | 24
+  driven: 18 | 24 | 36 | 48
+  rpm: number
+  torque_nm: number
+  idler: boolean
+}
+export type LiftSettings = {
+  input_cm2: 2 | 4 | 6
+  ram_cm2: 12 | 20 | 32
+  effort_n: number
+  load_kg: number
+  volume_ml: number
+}
+export type PendulumReading = {
+  period_s: number | null
+  small_period_s: number
+  peak_m_s: number
+  energy_j: number
+  gravity: number
+  angles: number[]
+}
+export type GearReading = {
+  ratio: number
+  output_rpm: number
+  output_torque_nm: number
+  power_w: number
+}
+export type LiftReading = {
+  ratio: number
+  available_kpa: number
+  required_n: number
+  capacity_n: number
+  height_mm: number
+  next_volume_ml: number
+  stroke_ml: number
+  status: string
+}
 export const route: Module[] = ['explore', 'lab', 'construct', 'what-if', 'investigate']
 export type Part = 'housing' | 'armature' | 'cap'
 export type Slots = [Part | null, Part | null, Part | null]
@@ -121,6 +204,9 @@ export type Activity =
   | Diagnosis
   | BulbTrial
   | SolarTrial
+  | (PendulumSettings & { module: 'pendulum' })
+  | (GearSettings & { module: 'gears' })
+  | (LiftSettings & { module: 'hydraulics' })
 export type Point = [number, number]
 export interface Plot {
   x_label: string

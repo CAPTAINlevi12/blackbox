@@ -4,8 +4,12 @@ import { Box, Focus, Grid2X2, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
 import { PMREMGenerator } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import SceneBoundary from './SceneBoundary'
 
 export const VIEW = {
+  pendulum: { width: 7.0, height: 4.7, targetY: 1.8, direction: [2.2, 2.0, 9.5] },
+  gears: { width: 7.4, height: 4.55, targetY: 1.6, direction: [2.5, 2.3, 10] },
+  hydraulics: { width: 7, height: 4.65, targetY: 1.5, direction: [3.6, 3.6, 9] },
   bulb: { width: 5.8, height: 4.02, targetY: 1.52, direction: [3.1, 2.5, 8] },
   solar: { width: 7.25, height: 4.85, targetY: 1.35, direction: [4.3, 3.3, 8] },
   motor: { width: 6.9, height: 3.15, targetY: 1.05, direction: [4, 3.0, 8] },
@@ -245,16 +249,18 @@ export default function Stage({
             e.preventDefault()
           }}
         >
-          <Canvas
-            shadows="percentage"
-            camera={{ fov: 36, near: 0.05, far: 180, position: [3, 5, 10] }}
-            gl={{ antialias: true, alpha: false }}
-            dpr={[1, 1.6]}
-            frameloop={visible ? 'demand' : 'never'}
-          >
-            <Studio view={view} controls={controls} onLost={onLost} grid={grid} />
-            {children}
-          </Canvas>
+          <SceneBoundary>
+            <Canvas
+              shadows="percentage"
+              camera={{ fov: 36, near: 0.05, far: 180, position: [3, 5, 10] }}
+              gl={{ antialias: true, alpha: false }}
+              dpr={[1, 1.6]}
+              frameloop={visible ? 'demand' : 'never'}
+            >
+              <Studio view={view} controls={controls} onLost={onLost} grid={grid} />
+              {children}
+            </Canvas>
+          </SceneBoundary>
         </div>
       )}
       {tools && <div className="sim-tools">{tools}</div>}

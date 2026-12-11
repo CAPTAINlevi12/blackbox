@@ -9,6 +9,7 @@ import Stage from './Stage'
 import { parts, type SimulationProps, type ModelPreview } from './types'
 import type { Part } from '../lesson'
 import { BulbScene, SolarScene } from './EnergyScenes'
+import { SwingStage, GearStage, LiftStage } from './MechanicsScenes'
 
 function FittedMotor({ initialVolts, exit }: { initialVolts: number; exit: () => void }) {
   const [volts, setVolts] = useState(initialVolts)
@@ -108,6 +109,9 @@ function Specimen(props: Extract<SimulationProps, { kind: 'explore' | 'overview'
 }
 
 export default function Scenes(props: SimulationProps) {
+  if (props.kind === 'pendulum') return <SwingStage {...props} />
+  if (props.kind === 'gears') return <GearStage {...props} />
+  if (props.kind === 'hydraulics') return <LiftStage {...props} />
   if (props.kind === 'bulb')
     return (
       <Stage

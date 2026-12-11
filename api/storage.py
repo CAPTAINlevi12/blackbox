@@ -5,6 +5,7 @@ import os
 import secrets
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import get_args
 
 from fastapi import HTTPException
 from sqlalchemy import (
@@ -23,9 +24,10 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-from .lesson import Prediction, Submission, evaluate
+from .lesson import Module, Prediction, Submission, evaluate
 
 ROOT = Path(__file__).resolve().parent.parent
+MOTOR_MODULES = frozenset(get_args(Module))
 
 
 class Base(DeclarativeBase):
@@ -116,7 +118,7 @@ def progress(db: Session, learner: Learner) -> dict:
     total = 0
     for attempt, position, total in rows:
         entry = attempt.public()
-        if attempt.module in ("bulb", "solar"):
+        if attempt.module not in MOTOR_MODULES:
             models.setdefault(attempt.module, entry)
         else:
             latest.setdefault(attempt.module, entry)

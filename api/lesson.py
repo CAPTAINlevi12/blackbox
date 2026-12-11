@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import Field, model_validator
 
 from .energy import BulbTrial, SolarTrial, bulb_result, solar_result
+from .mechanics import GearTrial, LiftTrial, PendulumTrial, mechanics_result
 from .records import Input, Plot, Result
 
 Module = Literal["explore", "lab", "construct", "what-if", "investigate"]
@@ -85,7 +86,16 @@ class Diagnosis(Input):
 
 
 Activity = Annotated[
-    Observation | Circuit | Assembly | Prediction | Diagnosis | BulbTrial | SolarTrial,
+    Observation
+    | Circuit
+    | Assembly
+    | Prediction
+    | Diagnosis
+    | BulbTrial
+    | SolarTrial
+    | PendulumTrial
+    | GearTrial
+    | LiftTrial,
     Field(discriminator="module"),
 ]
 
@@ -270,6 +280,8 @@ def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
 
 
 def evaluate(activity: Activity, reference_voltage: float = 6.0) -> Result:
+    if isinstance(activity, (PendulumTrial, GearTrial, LiftTrial)):
+        return mechanics_result(activity)
     if isinstance(activity, BulbTrial):
         return bulb_result(activity)
     if isinstance(activity, SolarTrial):

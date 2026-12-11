@@ -2,7 +2,7 @@
 
 **Don’t just learn it. Experience it. Break it. Build it. Understand it.**
 
-BLACKBOX is an experiential learning workspace with three selectable 3D models: a brushed DC motor, a tungsten light bulb and a silicon solar panel. The motor has a five-activity learning path; the bulb and panel have standalone experiments. All three use the same learner notebook. A successful motor Lab trial supplies the reference voltage in What If?.
+BLACKBOX is an experiential learning workspace with six selectable 3D objects: a DC motor, filament bulb, solar panel, pendulum, gear train and hydraulic lift. The motor has a five-activity learning path; the other objects have standalone experiments. All six share the learner notebook.
 
 ### Model benches
 
@@ -11,7 +11,15 @@ BLACKBOX is an experiential learning workspace with three selectable 3D models: 
 | [Electric bulb](http://localhost:8174/#bulb) | At **6 V**, inspect the first and last samples of the five-second cold start. The current falls from **7.17 A to 0.50 A** as resistance rises. Switch off from hot to see light and temperature decay after current reaches zero. Lift the glass, inspect the coil, slow or scrub the recording and save a specific sample. |
 | [Solar panel](http://localhost:8174/#solar) | Aim the module at a **1,000 W/m²** direct beam with **25 °C** cells: it produces **100 W DC** in this model. Pin that measurement, set the uniform shade filter to **50%**, then raise the cells to **50 °C**: the model gives **45 W**. Drag the orange tilt handle, inspect the angular power curve and save the setup. |
 
-### DC motor lesson
+### Mechanics benches
+
+| Bench | Try this experiment |
+| --- | --- |
+| [Pendulum](http://localhost:8174/#pendulum) | Drag the brass bob aside and release it. At the same release angle and gravity, changing length from 0.50 m to 2.00 m doubles the period. Doubling mass changes energy but not period. |
+| [Gear train](http://localhost:8174/#gears) | Drive a 36-tooth gear with a 12-tooth gear at 90 rpm. The output reads −30 rpm; adding an idler changes it to +30 rpm. Pause and step a single tooth to follow the mesh. |
+| [Hydraulic lift](http://localhost:8174/#hydraulics) | At 2 cm² pump area, 20 cm² ram area and 50 N effort, one 50 mm stroke lifts a 40 kg load by 5 mm. Reduce effort and try another stroke. Open the release valve to lower the platform. |
+
+### Motor activities
 
 | Activity | Try it in this build |
 | --- | --- |
@@ -55,8 +63,13 @@ For frontend development, run the API command above with `--reload`, then run `n
 - **Investigation:** The motor case uses predefined readings and a deterministic evidence rubric. The assembly is a three-part, three-station exercise. Bulb and solar measurements appear in the notebook without awarding motor lesson completion.
 - **Filament bulb:** An ideal 6 V / 3 W teaching lamp is calibrated to 2,700 K at its rated point. Resistance is interpolated from selected tungsten `R(T)/R(300 K)` values. A lumped heat balance integrates electrical heating `V²/R(T)`, net thermal radiation proportional to `T⁴ − Troom⁴` and conduction proportional to `T − Troom`. The illustrative heat capacity is 0.0006 J/K; rated losses are split 90% radiation and 10% conduction. The supply has zero internal resistance, so its simulated cold-start surge is not a measured peak for a particular commercial bulb. Glow uses relative spectral radiance as a visual cue, not calibrated lumens. Each switching experiment starts from its stated initial condition.
 - **Solar panel:** Maximum available DC power follows the PVWatts v5 equation, with an illustrative 100 W rating at 1,000 W/m² and 25 °C and a −0.4%/°C power coefficient. Effective irradiance is the direct-normal beam multiplied by the incidence cosine and uniform-filter transmission. Sun and panel share an azimuth. Cell temperature is an independent input; diffuse/reflected irradiance, detailed reflection losses, partial-cell shading, bypass diodes and inverters are outside this experiment.
+- **Pendulum:** A point mass on a massless string obeys `θ″ = −(g/L) sin θ`. The nonlinear period is evaluated using the arithmetic–geometric mean; the angular trajectory is integrated over one period using RK4. At zero displacement the bob stays at rest. No air drag or pivot friction is included.
+- **Gears:** An ideal no-slip external gear pair trades angular speed for torque at constant power. The signed speed ratio is `−Nin/Nout` for two wheels and `+Nin/Nout` with an idler. All wheels use a common module. Shaft inertia, friction and backlash are omitted.
+- **Hydraulics:** `Pavailable = Fin/Ain`, `Fcapacity = Pavailable × Aout` and `rise = delivered volume/Aout`. A 50 mm pump stroke delivers oil only when available force exceeds the load weight, and only up to the 80 mm ram stop. The ideal check valve holds position between strokes. Changing either bore resets the oil volume. The model neglects cylinder friction, leakage and fluid head.
 
 ### References for the instruments
+
+- [OpenStax: Pendulums](https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums), [KHK: Gear Trains](https://khkgears.net/new/gear_knowledge/gear_technical_reference/gear-trains.html), and [OpenStax: Pascal’s Principle and Hydraulics](https://openstax.org/books/university-physics-volume-1/pages/14-3-pascals-principle-and-hydraulics) — equations and physical assumptions for the mechanics benches.
 
 - [PhET: Circuit Construction Kit DC, Virtual Lab](https://phet.colorado.edu/sims/html/circuit-construction-kit-dc-virtual-lab/latest/circuit-construction-kit-dc-virtual-lab_en.html) — placing measurement tools in the same workspace as the circuit.
 - [Fluke: Measuring DC voltage](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-measure-dc-voltage-with-a-digital-multimeter) — COM/V probe placement and reversed-polarity readings.

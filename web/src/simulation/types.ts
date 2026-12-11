@@ -1,4 +1,18 @@
-import type { BulbReading, Circuit, EvidenceId, Part, Slots, SolarSettings, Terminal } from '../lesson'
+import type {
+  BulbReading,
+  Circuit,
+  EvidenceId,
+  Part,
+  Slots,
+  SolarSettings,
+  Terminal,
+  PendulumSettings,
+  PendulumReading,
+  GearSettings,
+  GearReading,
+  LiftSettings,
+  LiftReading,
+} from '../lesson'
 
 export const parts = {
   housing: {
@@ -47,6 +61,32 @@ export interface ProbePair {
 }
 
 export type SimulationProps =
+  | {
+      kind: 'pendulum'
+      settings: PendulumSettings
+      reading?: PendulumReading
+      running: boolean
+      onPull: (angle: number) => void
+      onRelease: () => void
+      onStop: () => void
+    }
+  | {
+      kind: 'gears'
+      settings: GearSettings
+      reading?: GearReading
+      running: boolean
+      steps: number
+      onStep: () => void
+      onToggle: () => void
+      onIdler: () => void
+    }
+  | {
+      kind: 'hydraulics'
+      settings: LiftSettings
+      reading?: LiftReading
+      onPump: () => void
+      onDrain: () => void
+    }
   | {
       kind: 'bulb'
       volts: number

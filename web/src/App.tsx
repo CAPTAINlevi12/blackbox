@@ -14,14 +14,15 @@ import {
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import ResultPlot from './ResultPlot'
 import ModelWorkbench from './ModelWorkbenches'
+import MechanicsWorkbench from './MechanicsWorkbenches'
 import Simulation from './Simulation'
 import { message, modelBenches, modules, post, route } from './lesson'
 import type { Activity, Attempt, ModelBench, Module, Progress, Session, TrialProps } from './lesson'
 
 type Page = 'overview' | Module | ModelBench
-const modelIds: ModelBench[] = ['bulb', 'solar']
+const modelIds = Object.keys(modelBenches) as ModelBench[]
 function isModel(id: string): id is ModelBench {
-  return id === 'bulb' || id === 'solar'
+  return Object.hasOwn(modelBenches, id)
 }
 const workspaces = {
   explore: Explore,
@@ -98,6 +99,12 @@ function Navigation({ page, progress }: { page: Page; progress?: Progress }) {
 
 function trialSettings(activity: Activity): string {
   switch (activity.module) {
+    case 'pendulum':
+      return `${activity.length_m} m, ${activity.mass_g} g, ${activity.angle_deg}° release on ${activity.world}.`
+    case 'gears':
+      return `${activity.driver} → ${activity.driven} teeth, ${activity.rpm} rpm input, ${activity.torque_nm} N·m, ${activity.idler ? 'with' : 'without'} idler.`
+    case 'hydraulics':
+      return `${activity.input_cm2} cm² pump, ${activity.ram_cm2} cm² ram, ${activity.effort_n} N effort, ${activity.load_kg} kg load, ${activity.volume_ml} mL delivered.`
     case 'bulb':
       return `${activity.volts} V setting · ${activity.event === 'switch-on' ? 'switch on from 300 K' : 'open the switch from steady state'}.`
     case 'solar':
@@ -503,6 +510,15 @@ export default function App() {
           </section>
         ) : page === 'overview' ? (
           <Overview progress={session.progress} />
+        ) : page === 'gears' || page === 'pendulum' || page === 'hydraulics' ? (
+          <MechanicsWorkbench
+            key={page}
+            id={page}
+            session={session}
+            busy={busy}
+            save={save}
+            error={saveError?.module === page ? saveError.text : ''}
+          />
         ) : isModel(page) ? (
           <ModelWorkbench
             key={page}

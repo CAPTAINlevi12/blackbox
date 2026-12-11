@@ -1,20 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  ClipboardList,
-  Lightbulb,
-  Pause,
-  Play,
-  RotateCcw,
-  Sun,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, BookOpen, Lightbulb, Pause, Play, RotateCcw, Sun } from 'lucide-react'
 import ResultPlot from './ResultPlot'
 import Simulation from './Simulation'
+import { BenchPage, Range, Readouts } from './BenchUI'
 import { usePreview } from './usePreview'
 import type {
-  Attempt,
   BulbReading,
   BulbSettings,
   ModelBench,
@@ -53,57 +43,6 @@ const solarParts = {
   ],
 } as const
 
-function Range({
-  name,
-  value,
-  unit,
-  min,
-  max,
-  step = 1,
-  change,
-}: {
-  name: string
-  value: number
-  unit: string
-  min: number
-  max: number
-  step?: number
-  change: (n: number) => void
-}) {
-  return (
-    <label className="model-range">
-      <span>
-        {name}
-        <output>
-          {value} {unit}
-        </output>
-      </span>
-      <input
-        aria-label={name}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => change(+e.target.value)}
-      />
-    </label>
-  )
-}
-
-function Readouts({ values }: { values: [string, string][] }) {
-  return (
-    <dl className="model-readouts">
-      {values.map(([name, value]) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 function Inspect<K extends string>({
   spec,
   part,
@@ -126,81 +65,6 @@ function Inspect<K extends string>({
       </div>
       <p aria-live="polite">{spec[part][1]}</p>
     </section>
-  )
-}
-
-function Notebook({ last }: { last?: Attempt }) {
-  return (
-    <section className="panel support">
-      <ClipboardList size={19} />
-      <h3>Last recorded reading</h3>
-      <div aria-live="polite">
-        {last ? (
-          <>
-            <p className="saved-title">
-              <Check size={15} />
-              {last.result.headline}
-            </p>
-            {Object.entries(last.result.readings).map(([name, val]) => (
-              <div className="context-reading" key={name}>
-                {name}
-                <b>{val}</b>
-              </div>
-            ))}
-          </>
-        ) : (
-          <p>Record a reading to keep the settings and measurements in your notebook.</p>
-        )}
-      </div>
-      <a className="demo-link" href="#overview">
-        All notebook entries <ArrowRight size={13} />
-      </a>
-    </section>
-  )
-}
-
-function BenchPage({
-  id,
-  last,
-  error,
-  children,
-  guide,
-}: {
-  id: ModelBench
-  last?: Attempt
-  error: string
-  children: ReactNode
-  guide: ReactNode
-}) {
-  const lamp = id === 'bulb'
-  return (
-    <>
-      <header className="work-heading">
-        <div className="eyebrow">
-          Model bench / {lamp ? '02 · Thermal emission' : '03 · Photovoltaics'}
-        </div>
-        <h1>{lamp ? 'Electric bulb' : 'Solar panel'}</h1>
-        <p>
-          {lamp
-            ? 'Why does a cold bulb draw so much current? Record its first five seconds, then watch what happens after power is removed.'
-            : 'Aim a 100 W panel at a direct beam, then change the light filter and cell temperature. Measure the available DC power.'}
-        </p>
-      </header>
-      <div className="workspace-grid">
-        <div className="work-main">
-          {children}
-          {error && (
-            <p className="panel error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-        <aside className="work-aside">
-          {guide}
-          <Notebook last={last} />
-        </aside>
-      </div>
-    </>
   )
 }
 
@@ -413,6 +277,11 @@ function BulbWorkbench({ session, busy, save, error }: TrialProps & { error: str
           </span>
           <input
             aria-label="Inspect sample"
+            onPointerDown={() => setPlayback(null)}
+            onKeyDown={(e) => {
+              if (['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
+                setPlayback(null)
+            }}
             type="range"
             min={0}
             max={(samples?.length ?? 1) - 1}

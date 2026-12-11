@@ -23,6 +23,14 @@ from .lesson import (
     meter_voltage,
     model_preview,
 )
+from .mechanics import (
+    GearSettings,
+    LiftSettings,
+    PendulumSettings,
+    gear_preview,
+    lift_preview,
+    pendulum_preview,
+)
 
 COOKIE = "blackbox_learner"
 
@@ -108,6 +116,18 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     @app.post("/api/models/solar/preview")
     def preview_solar(settings: SolarSettings):
         return solar_preview(settings)
+
+    @app.post("/api/models/pendulum/preview")
+    def preview_pendulum(settings: PendulumSettings):
+        return pendulum_preview(settings)
+
+    @app.post("/api/models/gears/preview")
+    def preview_gears(settings: GearSettings):
+        return gear_preview(settings)
+
+    @app.post("/api/models/hydraulics/preview")
+    def preview_lift(settings: LiftSettings):
+        return lift_preview(settings)
 
     @app.post("/api/hints/{module}")
     async def hint(module: Module, learner: Learner, db: Db):

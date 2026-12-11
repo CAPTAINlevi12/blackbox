@@ -337,3 +337,76 @@ def test_energy_controls_reject_invalid_trials(client, route, payload):
     assert client.post(f"/api/models/{route}/preview", json=payload).status_code == 422
     assert trial(client, payload | {"module": route}).status_code == 422
     assert trial(client, LAMP | {"module": "bulb", "sample": 1000}).status_code == 422
+
+
+PENDULUM = {"length_m": 1, "mass_g": 150, "angle_deg": 30, "world": "earth"}
+GEARS = {"driver": 12, "driven": 36, "rpm": 90, "torque_nm": 0.5, "idler": False}
+LIFT = {"input_cm2": 2, "ram_cm2": 20, "effort_n": 50, "load_kg": 40, "volume_ml": 0}
+
+
+def bench_read(client, bench, settings):
+    response = client.post(f"/api/models/{bench}/preview", json=settings)
+    response.raise_for_status()
+    return response.json()
+
+
+def test_pendulum_nonlinear_period_and_motion(client):
+    reading = bench_read(client, "pendulum", PENDULUM)
+    assert reading["period_s"] > reading["small_period_s"]
+    assert len(reading["angles"]) == 161 and reading["angles"][0] == reading["angles"][-1] == 30
+    assert abs(reading["angles"][40]) < 0.001 and reading["angles"][80] == pytest.approx(
+        -30, abs=0.001
+    )
+    double_mass = bench_read(client, "pendulum", PENDULUM | {"mass_g": 300})
+    assert double_mass["period_s"] == reading["period_s"] and double_mass[
+        "energy_j"
+    ] == pytest.approx(2 * reading["energy_j"])
+    quarter_length = bench_read(client, "pendulum", PENDULUM | {"length_m": 0.25})
+    assert quarter_length["period_s"] == pytest.approx(reading["period_s"] / 2)
+    assert (
+        bench_read(client, "pendulum", PENDULUM | {"world": "moon"})["period_s"]
+        > reading["period_s"]
+    )
+    assert bench_read(client, "pendulum", PENDULUM | {"angle_deg": 0})["period_s"] is None
+
+
+def test_gear_train_ratio_direction_and_power(client):
+    pair = bench_read(client, "gears", GEARS)
+    assert pair["output_rpm"] == -30 and pair["output_torque_nm"] == 1.5 and pair["ratio"] == 3
+    idler = bench_read(client, "gears", GEARS | {"idler": True})
+    assert idler["output_rpm"] == 30 and idler["power_w"] == pair["power_w"]
+    assert bench_read(client, "gears", GEARS | {"rpm": -90})["output_rpm"] == 30
+    assert bench_read(client, "gears", GEARS | {"rpm": 0})["power_w"] == 0
+
+
+def test_hydraulic_stroke_blocked_load_and_upper_stop(client):
+    pump = bench_read(client, "hydraulics", LIFT)
+    assert pump["required_n"] == pytest.approx(39.24) and pump["capacity_n"] == 500
+    assert pump["available_kpa"] == 250 and pump["next_volume_ml"] == 10
+    held = bench_read(client, "hydraulics", LIFT | {"volume_ml": 10, "effort_n": 20})
+    assert (
+        held["height_mm"] == 5
+        and held["next_volume_ml"] == 10
+        and held["status"] == "More effort needed"
+    )
+    stop = bench_read(client, "hydraulics", LIFT | {"volume_ml": 157})
+    assert stop["next_volume_ml"] == 160
+    assert bench_read(client, "hydraulics", LIFT | {"volume_ml": 160})["status"] == "At upper stop"
+
+
+@pytest.mark.parametrize(
+    ("bench", "settings", "invalid"),
+    [
+        ("pendulum", PENDULUM, {"length_m": 0}),
+        ("gears", GEARS, {"driver": 0}),
+        ("hydraulics", LIFT, {"volume_ml": 161}),
+    ],
+)
+def test_mechanics_persistence_and_limits(client, bench, settings, invalid):
+    assert client.post(f"/api/models/{bench}/preview", json=settings | invalid).status_code == 422
+    assert trial(client, settings | invalid | {"module": bench}).status_code == 422
+    response = trial(client, settings | {"module": bench})
+    response.raise_for_status()
+    progress = client.post("/api/session").json()["progress"]
+    assert progress["total"] == 1 and progress["completed"] == {}
+    assert progress["models"][bench] == progress["history"][0] == response.json()["attempt"]
