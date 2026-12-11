@@ -236,9 +236,11 @@ function Spotlight({
 export default function LearningHome({
   progress,
   notebook,
+  feedback,
 }: {
   progress?: Progress
   notebook: ReactNode
+  feedback: ReactNode
 }) {
   const [topic, setTopic] = useState<Topic>('all')
   const [query, setQuery] = useState('')
@@ -326,6 +328,7 @@ export default function LearningHome({
               <BookOpen size={16} />
               Notebook{progress && progress.total > 0 && <b>{progress.total}</b>}
             </button>
+            {feedback}
           </nav>
         </div>
       </header>

@@ -31,6 +31,8 @@ The [learning studio](http://localhost:8174/) opens with a topic chooser, a full
 | **What If?** | Vary supply voltage and opposing shaft torque. Watch acceleration, stall current or open-circuit coasting on the meters and eight-second strip recorder. Hold a trace to inspect it while the model keeps running. Saved predictions compare final powered speeds at the same load. A separate fixed-voltage resistor experiment is available. |
 | **Investigate** | Probe the live supply and current, isolate power, then probe each lead. Cite measurements from the fixed case to explain why the motor stopped. |
 
+Open **Optimus**, the miniature 3D robot in the bottom-right corner of any workbench page. It waves hello, looks toward your question as you type, and nods when it answers. Ask “Where is Explore?” for directions and a link, “What can I do here?” for the lesson map, or “How does a DC motor turn?” for a short explanation. Optimus answers in the browser without an API key.
+
 The Three.js workbenches use WebGL 2. Drag the background to orbit, scroll or pinch to zoom, or use the reset and full-screen buttons. With the viewport focused, arrow keys orbit and `+` / `−` zoom. Equivalent lesson controls are available outside the canvas, including tap-to-place assembly and diagnostic probes. Previews do not write notebook entries.
 
 ## Run locally
@@ -55,6 +57,18 @@ For frontend development, run the API command above with `--reload`, then run `n
 - **Gemini:** Set `GEMINI_API_KEY` on the **server**. `GEMINI_MODEL` defaults to `gemini-flash-latest` and can be changed to a Gemini model supporting text and images. For local settings, copy `.env.example` to `.env` and run `uv run --env-file .env uvicorn api.main:app --port 8174` (include `--extra postgres` if applicable). Never prefix the key with `VITE_`.
 - **Images:** Opening the camera requests local permission. Capturing a still or choosing a file only previews it; **Analyse this image** explicitly sends that still to Gemini. The API validates images, bounds upload size and dimensions, re-encodes them and does not save image data in the notebook. Closing the camera or leaving Explore stops the camera tracks. Camera access needs localhost or HTTPS.
 - **Hints:** Each module has a local field-guide hint. When configured, Gemini can offer a contextual hint using the module and last trial outcome. Without a key or if Gemini is unavailable, the guide uses the local hint. AI responses never calculate readings, grade attempts or award completion.
+
+## Workbench feedback
+
+Use **Feedback** from the overview or any activity to rate the experience, suggest an idea or report a problem. The report includes the page where the form was opened. The form asks for no name or email, and it does not include notebook trials.
+
+To review submissions, run this on the server from the repository root:
+
+```sh
+uv run --frozen python -m api.feedback
+```
+
+The command prints one JSON object per report, with the receipt ID, date, page, category, rating and comment. Use the same `DATABASE_URL` as the app if you run it with PostgreSQL (and include `--extra postgres`).
 
 ## Models and exercise scope
 

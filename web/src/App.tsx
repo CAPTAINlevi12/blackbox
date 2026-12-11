@@ -12,18 +12,15 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
+import Feedback from './Feedback'
+import Optimus from './Optimus'
 import ResultPlot from './ResultPlot'
 import ModelWorkbench from './ModelWorkbenches'
 import MechanicsWorkbench from './MechanicsWorkbenches'
 import LearningHome from './LearningHome'
-import { message, modelBenches, modules, post, route } from './lesson'
-import type { Activity, Attempt, ModelBench, Module, Progress, Session, TrialProps } from './lesson'
+import { isModel, message, modelBenches, modelIds, modules, pageName, post, route } from './lesson'
+import type { Activity, Attempt, Module, Page, Progress, Session, TrialProps } from './lesson'
 
-type Page = 'overview' | Module | ModelBench
-const modelIds = Object.keys(modelBenches) as ModelBench[]
-function isModel(id: string): id is ModelBench {
-  return Object.hasOwn(modelBenches, id)
-}
 const workspaces = {
   explore: Explore,
   lab: Lab,
@@ -333,15 +330,11 @@ export default function App() {
   const [reload, setReload] = useState(0)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<{ module: Activity['module']; text: string } | null>(null)
+  const [feedbackHost, setFeedbackHost] = useState<HTMLSpanElement | null>(null)
   const sending = useRef(false)
   const retries = useRef(new Map<Activity['module'], { payload: string; id: string }>())
   useEffect(() => {
-    const title =
-      page === 'overview'
-        ? 'Learning studio'
-        : isModel(page)
-          ? modelBenches[page].name
-          : modules[page].name
+    const title = page === 'overview' ? 'Learning studio' : pageName(page)
     document.title = `BLACKBOX · ${title}`
   }, [page])
   useEffect(() => {
@@ -393,29 +386,28 @@ export default function App() {
     }
   }
   const count = Object.keys(session?.progress.completed ?? {}).length
-  if (page === 'overview') {
-    return (
-      <LearningHome
-        progress={session?.progress}
-        notebook={
-          session ? (
-            <History progress={session.progress} />
-          ) : (
-            <section className="panel history">
-              <h2>Lab notebook</h2>
-              <p role="status">{bootError || 'Loading your learning record…'}</p>
-              {bootError && (
-                <button type="button" className="secondary" onClick={() => setReload((n) => n + 1)}>
-                  Retry connection
-                </button>
-              )}
-            </section>
-          )
-        }
-      />
-    )
-  }
-  return (
+  const feedbackSlot = <span ref={setFeedbackHost} />
+  const content = page === 'overview' ? (
+    <LearningHome
+      progress={session?.progress}
+      feedback={feedbackSlot}
+      notebook={
+        session ? (
+          <History progress={session.progress} />
+        ) : (
+          <section className="panel history">
+            <h2>Lab notebook</h2>
+            <p role="status">{bootError || 'Loading your learning record…'}</p>
+            {bootError && (
+              <button type="button" className="secondary" onClick={() => setReload((n) => n + 1)}>
+                Retry connection
+              </button>
+            )}
+          </section>
+        )
+      }
+    />
+  ) : (
     <div className="shell">
       <a
         className="skip"
@@ -433,9 +425,12 @@ export default function App() {
           <span>
             Student workbench <i>/</i> {isModel(page) ? modelBenches[page].name : 'DC motor'}
           </span>
-          <span className="progress-chip">
-            {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
-          </span>
+          <div className="topline-actions">
+            <span className="progress-chip">
+              {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
+            </span>
+            {feedbackSlot}
+          </div>
         </div>
         {!session ? (
           <section className="panel boot">
@@ -480,5 +475,12 @@ export default function App() {
         </footer>
       </main>
     </div>
+  )
+  return (
+    <>
+      {content}
+      {session && <Feedback page={page} triggerHost={feedbackHost} />}
+      <Optimus page={page} />
+    </>
   )
 }

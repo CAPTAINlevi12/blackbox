@@ -1,4 +1,5 @@
 import io
+import json
 from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from uuid import uuid4
@@ -7,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from api.feedback import export_feedback
 from api.guide import GuideUnavailable
 from api.main import create_app
 
@@ -101,6 +103,68 @@ def test_concurrent_retry_is_one_attempt_and_conflicting_reuse_is_rejected(clien
     assert codes == [200, 200, 200]
     assert client.post("/api/session").json()["progress"]["total"] == 1
     assert trial(client, OBSERVATION | {"principle": "gravity"}, key).status_code == 409
+
+
+def test_feedback_concurrent_retries_export_one_report_without_altering_notebook(
+    client, monkeypatch, capsys
+):
+    notebook = trial(client, LAB).json()["progress"]
+    key = str(uuid4())
+    report = {
+        "request_id": key,
+        "page": "lab",
+        "category": "issue",
+        "comment": "  I couldn't tell which wire was selected.  ",
+    }
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        responses = list(pool.map(lambda _: client.post("/api/feedback", json=report), range(3)))
+    for response in responses:
+        assert response.status_code == 200
+        assert response.json() == {"id": key}
+    conflict = client.post("/api/feedback", json=report | {"comment": "Different issue"})
+    assert conflict.status_code == 409
+    assert client.post("/api/session").json()["progress"] == notebook
+
+    monkeypatch.setenv("DATABASE_URL", str(client.app.state.engine.url))
+    export_feedback()
+    saved = json.loads(capsys.readouterr().out)
+    assert saved.pop("recorded_at").endswith("+00:00")
+    assert saved == {
+        "id": key,
+        "page": "lab",
+        "category": "issue",
+        "rating": None,
+        "comment": "I couldn't tell which wire was selected.",
+    }
+
+
+def test_quick_feedback_requires_a_session_but_accepts_a_rating_on_its_own(client):
+    report = {
+        "request_id": str(uuid4()),
+        "page": "overview",
+        "category": "experience",
+        "rating": 5,
+    }
+    assert client.post("/api/feedback", json=report).status_code == 200
+    client.cookies.clear()
+    assert client.post("/api/feedback", json=report).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"rating": None},
+        {"rating": True},
+        {"rating": 6},
+        {"page": "unknown"},
+        {"comment": "x" * 1201},
+        {"category": "idea", "rating": None, "comment": "  "},
+        {"category": "issue", "comment": "An issue with an unexpected rating"},
+    ],
+)
+def test_feedback_rejects_invalid_reports(client, changes):
+    report = {"request_id": str(uuid4()), "page": "lab", "category": "experience", "rating": 5}
+    assert client.post("/api/feedback", json=report | changes).status_code == 422
 
 
 def test_investigation_requires_root_cause_and_supporting_evidence(client):

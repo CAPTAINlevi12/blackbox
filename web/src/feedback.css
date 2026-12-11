@@ -1,0 +1,214 @@
+.topline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topline .feedback-trigger {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.feedback-trigger svg {
+  color: var(--accent);
+}
+.feedback-dialog {
+  width: min(550px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #eef5fa;
+  background: var(--panel);
+  border: 1px solid #416675;
+  border-radius: 14px;
+  box-shadow: 0 24px 80px #040b13c9;
+}
+.feedback-dialog::backdrop {
+  background: #050c16bd;
+  backdrop-filter: blur(4px);
+}
+.feedback-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: clamp(14px, 4vw, 22px);
+  background: linear-gradient(115deg, #163749, #122735 70%);
+  border-bottom: 1px solid var(--line);
+}
+.feedback-header h2 {
+  margin-top: 5px;
+}
+.feedback-mark,
+.feedback-close {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+}
+.feedback-mark {
+  color: var(--accent);
+  background: #68e2e81a;
+  border: 1px solid #68e2e843;
+}
+.feedback-close {
+  color: #c1d2dd;
+}
+.feedback-close:hover {
+  color: white;
+  background: #284353;
+}
+.feedback-body {
+  padding: clamp(14px, 4vw, 22px);
+}
+.feedback-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: #bfdae5;
+}
+.feedback-context svg {
+  color: var(--accent);
+}
+.feedback-form .feedback-fields {
+  margin: 0;
+}
+.feedback-form legend,
+.feedback-comment {
+  font-size: 0.9rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.feedback-comment {
+  display: block;
+}
+.feedback-comment small {
+  font-weight: 400;
+}
+.feedback-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.feedback-ratings {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.feedback-options label {
+  cursor: pointer;
+  position: relative;
+}
+.feedback-option {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 62px;
+  padding: 7px 4px;
+  text-align: center;
+  color: #c1d2dd;
+  background: #0c1c29;
+  border: 1px solid #355165;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 620;
+}
+.feedback-options label:hover .feedback-option {
+  border-color: #74a7b8;
+}
+.feedback-options input:checked + .feedback-option {
+  color: var(--accent);
+  background: #1a3948;
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.feedback-options input:focus-visible + .feedback-option {
+  outline: 2px solid #8ceaf0;
+  outline-offset: 2px;
+}
+.feedback-fields:disabled .feedback-options {
+  opacity: 0.68;
+}
+.feedback-scale,
+.feedback-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.feedback-scale {
+  margin-top: 5px;
+  min-height: 18px;
+  font-size: 0.8rem;
+}
+.feedback-scale strong {
+  color: var(--accent);
+  font-size: 0.72rem;
+}
+.feedback-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  padding: 9px 11px;
+  resize: vertical;
+  color: inherit;
+  background: #0c1c29;
+  border: 1px solid #385366;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.feedback-form textarea::placeholder {
+  color: #9ab0bf;
+}
+.feedback-count {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+  font-size: 0.72rem;
+}
+.feedback-error {
+  margin-top: 10px;
+  font-size: 0.86rem;
+}
+.feedback-actions {
+  flex-wrap: wrap;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.feedback-actions small {
+  max-width: 28ch;
+  font-size: 0.75rem;
+}
+.feedback-actions .primary {
+  margin-left: auto;
+}
+.feedback-reference {
+  display: grid;
+  gap: 3px;
+  margin: 14px 0;
+  padding: 10px 12px;
+  background: #0c1c29;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.feedback-reference code {
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+@media (max-width: 450px) {
+  .topline {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topline-actions {
+    margin-left: auto;
+  }
+}

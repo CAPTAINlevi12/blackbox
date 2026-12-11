@@ -1,0 +1,154 @@
+.optimus {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.optimus > * {
+  pointer-events: auto;
+}
+.optimus-launcher {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px 0 0;
+  text-align: left;
+  font-size: .9rem;
+  font-weight: 700;
+  color: #f0f6fb;
+  background: radial-gradient(ellipse at 20% 35%, #29475e, #102333 75%);
+  border: 1px solid #52758c;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #040b1380;
+}
+.optimus-launcher small {
+  display: block;
+  font-size: .71rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+.optimus-launcher:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+.optimus-launcher[aria-expanded='true'] {
+  gap: 6px;
+  padding-inline: 12px;
+}
+.optimus-panel {
+  width: min(23rem, calc(100vw - 28px - env(safe-area-inset-right) - env(safe-area-inset-left)));
+  height: min(28rem, calc(100dvh - 84px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid #416675;
+  border-radius: 14px;
+  box-shadow: 0 12px 48px #040b13a8;
+}
+.optimus-header,
+.optimus-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+.optimus-header {
+  padding: 3px 12px 3px 4px;
+  gap: 6px;
+  background: linear-gradient(115deg, #213d53, #132b3c 70%);
+  border-bottom: 1px solid var(--line);
+}
+.optimus-reply small {
+  color: var(--accent);
+}
+.optimus-header h2 {
+  font-size: 1.2rem;
+}
+.optimus-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border-radius: 6px;
+}
+.optimus-close:hover {
+  background: #284353;
+}
+.optimus-log {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: #0c1c29;
+  padding: 14px;
+  font-size: 0.9rem;
+}
+.optimus-log:focus-visible {
+  outline-offset: -3px;
+}
+.optimus-log p {
+  line-height: 1.5;
+}
+.optimus-turn {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.optimus-question,
+.optimus-reply {
+  width: fit-content;
+  max-width: 95%;
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+.optimus-question {
+  justify-self: end;
+  color: #e6f9fa;
+  background: #1f4555;
+}
+.optimus-reply {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.optimus-reply small {
+  font-weight: 650;
+}
+.optimus-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.optimus-options :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 9px;
+  color: var(--accent);
+  border: 1px solid #416675;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+.optimus-options :is(a, button):hover {
+  background: #1a3948;
+  border-color: var(--accent);
+}
+.optimus-form {
+  border-top: 1px solid var(--line);
+}
+.optimus-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  background: #0c1c29;
+  border: 1px solid #385366;
+  border-radius: 6px;
+  font-size: 1rem;
+}

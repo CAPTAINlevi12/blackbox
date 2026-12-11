@@ -10,6 +10,33 @@
   --panel: #ffffff;
   --line: #cbd8dc;
 }
+.optimus,
+.feedback-dialog {
+  color-scheme: dark;
+  color: #eef5fa;
+  --accent: #68e2e8;
+  --muted: #a2b9c9;
+  --panel: #102131;
+  --line: #294253;
+}
+.optimus .primary,
+.feedback-dialog .primary {
+  color: #09212a;
+}
+.optimus-log > p,
+.optimus-reply p,
+.feedback-receipt p {
+  color: #c1d2dd;
+}
+.feedback-dialog .feedback-context {
+  background: #132737;
+}
+.feedback-dialog .error {
+  color: #ffbda9;
+}
+:is(.optimus, .feedback-dialog) :focus-visible {
+  outline-color: #8ceaf0;
+}
 * {
   box-sizing: border-box;
 }
@@ -224,6 +251,7 @@ footer {
   margin-top: 42px;
   border-top: 1px solid var(--line);
   padding-top: 15px;
+  padding-bottom: calc(70px + env(safe-area-inset-bottom));
   font-size: 0.7rem;
 }
 .work-heading h1 {

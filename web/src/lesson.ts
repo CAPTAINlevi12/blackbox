@@ -99,6 +99,16 @@ export const modelBenches = {
   },
 } as const
 export type ModelBench = keyof typeof modelBenches
+export type Page = 'overview' | Module | ModelBench
+export const modelIds = Object.keys(modelBenches) as ModelBench[]
+export function isModel(id: string): id is ModelBench {
+  return Object.hasOwn(modelBenches, id)
+}
+export function pageName(page: Page) {
+  if (page === 'overview') return 'Overview'
+  return isModel(page) ? modelBenches[page].name : modules[page].name
+}
+
 export type BulbSettings = { volts: number; event: 'switch-on' | 'switch-off' }
 export type SolarSettings = {
   irradiance: number

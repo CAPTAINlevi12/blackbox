@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from . import storage
+from . import feedback, storage
 from .energy import BulbSettings, SolarSettings, bulb_preview, solar_preview
 from .guide import MAX_IMAGE_BYTES, MIME_FORMAT, Gemini, GuideUnavailable, prepare_image
 from .lesson import (
@@ -108,6 +108,11 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     def submit(submission: Submission, learner: Learner, db: Db):
         attempt = storage.save_attempt(db, learner, submission)
         return {"attempt": attempt.public(), "progress": storage.progress(db, learner)}
+
+    @app.post("/api/feedback")
+    def submit_feedback(submission: feedback.FeedbackSubmission, learner: Learner, db: Db):
+        report = feedback.save_feedback(db, learner, submission)
+        return {"id": report.request_id}
 
     @app.post("/api/models/bulb/preview")
     def preview_bulb(settings: BulbSettings):

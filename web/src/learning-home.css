@@ -919,6 +919,8 @@
   .discovery-header-inner {
     min-height: 56px;
     gap: 8px;
+    flex-wrap: wrap;
+    padding-block: 6px;
   }
   .discovery-brand {
     font-size: 1rem;
