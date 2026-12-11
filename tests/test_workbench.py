@@ -1,6 +1,7 @@
 import io
 import json
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from uuid import uuid4
 
 import pytest
@@ -275,3 +276,201 @@ def test_3d_preview_matches_saved_model_without_recording_a_trial(client, model,
     saved = trial(client, controls | {"module": "what-if", "prediction": "rise"}).json()["attempt"]
     assert round(preview.json()["value"], 3) == saved["result"]["plot"]["trial"][1]
     assert client.post("/api/what-if/preview", json=controls | {"setting": -1}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("red", "black", "changes", "expected"),
+    [
+        ("positive", "negative", {}, 5.0),
+        ("resistor-in", "resistor-out", {}, 3.0),
+        ("led-in", "led-out", {}, 2.0),
+        ("resistor-out", "resistor-in", {}, -3.0),
+        ("negative", "negative", {}, 0.0),
+        ("led-in", "led-out", {"forward": False}, 5.0),
+        ("resistor-in", "resistor-out", {"links": [False, False, False]}, 0.0),
+        ("resistor-in", "negative", {"links": [False, False, False]}, None),
+        ("positive", "negative", {"links": [False, False, False]}, 5.0),
+    ],
+)
+def test_voltmeter_measures_between_selected_contacts(client, red, black, changes, expected):
+    response = client.post(
+        "/api/lab/voltmeter", json={"circuit": LAB | changes, "red": red, "black": black}
+    )
+    response.raise_for_status()
+    assert response.json()["volts"] == expected
+    assert client.post("/api/session").json()["progress"]["total"] == 0
+
+
+def test_motor_load_changes_preview_and_saved_prediction(client):
+    controls = {"model": "motor", "setting": 6, "load_mnm": 35}
+    preview = client.post("/api/what-if/preview", json=controls).json()
+    drive = preview["drive"]
+    assert preview["value"] == pytest.approx(1193.662, abs=0.001)
+    assert (6 - drive["emf_v_per_rpm"] * preview["value"]) / drive["ohms"] == pytest.approx(1.75)
+    assert drive["coast_rpm_s"] > 0 and drive["time_constant_s"] > 0
+    saved = trial(client, controls | {"module": "what-if", "prediction": "rise"}).json()["attempt"]
+    assert saved["inputs"]["load_mnm"] == 35
+    assert saved["result"]["plot"]["trial"][1] == round(preview["value"], 3)
+    stalled = client.post("/api/what-if/preview", json=controls | {"load_mnm": 120}).json()
+    assert stalled["value"] == 0 and stalled["drive"]["equilibrium_rpm"] < 0
+    for invalid in [{"load_mnm": 0}, {"load_mnm": 121}, {"model": "resistor"}]:
+        assert client.post("/api/what-if/preview", json=controls | invalid).status_code == 422
+
+
+LAMP = {"volts": 6, "event": "switch-on"}
+SUN = {"irradiance": 1000, "elevation": 45, "tilt": 45, "shade": 0, "cell_c": 25}
+
+
+def test_lamp_heating_cooling_and_nameplate(client):
+    trace = client.post("/api/models/bulb/preview", json=LAMP).json()["samples"]
+    assert trace[0]["time"] == 0 and trace[-1]["time"] == 5
+    assert trace[0]["amps"] == pytest.approx(7.17)
+    assert trace[-1]["watts"] == pytest.approx(3) and trace[-1]["ohms"] == pytest.approx(12)
+    assert trace[-1]["kelvin"] == pytest.approx(2700)
+    for prev, point in pairwise(trace):
+        assert point["time"] > prev["time"] and point["kelvin"] >= prev["kelvin"]
+        assert point["watts"] == pytest.approx(point["amps"] ** 2 * point["ohms"])
+    cooling = client.post("/api/models/bulb/preview", json=LAMP | {"event": "switch-off"}).json()[
+        "samples"
+    ]
+    assert all(p["amps"] == 0 and p["watts"] == 0 for p in cooling)
+    assert cooling[0]["kelvin"] == pytest.approx(2700)
+    assert all(a["kelvin"] >= b["kelvin"] >= 300 for a, b in pairwise(cooling))
+    no_power = client.post("/api/models/bulb/preview", json=LAMP | {"volts": 0}).json()["samples"]
+    assert all(p["amps"] == 0 and p["kelvin"] == pytest.approx(300) for p in no_power)
+    assert client.post("/api/session").json()["progress"]["total"] == 0
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({}, 100),
+        ({"tilt": 0}, 70.710678),
+        ({"irradiance": 0}, 0),
+        ({"shade": 100}, 0),
+        ({"elevation": 90, "tilt": 90}, 0),
+        ({"shade": 50, "cell_c": 50}, 45),
+        ({"cell_c": -10}, 114),
+    ],
+)
+def test_solar_angle_filter_and_temperature(client, change, expected):
+    controls = SUN | change
+    r = client.post("/api/models/solar/preview", json=controls)
+    r.raise_for_status()
+    reading = r.json()
+    assert reading["watts"] == pytest.approx(expected, abs=1e-5)
+    assert dict(reading["curve"])[controls["tilt"]] == reading["watts"]
+    assert dict(reading["curve"])[90 - controls["elevation"]] == max(p for _, p in reading["curve"])
+
+
+def test_model_notebook_roundtrip_does_not_complete_motor_activities(client):
+    trial(client, LAB).raise_for_status()
+    # Save a sample before the filament settles, not just a snapshot of the final temperature.
+    sample = 3
+    preview = client.post("/api/models/bulb/preview", json=LAMP).json()["samples"][sample]
+    lamp = trial(client, LAMP | {"module": "bulb", "sample": sample}).json()["attempt"]
+    assert lamp["result"]["readings"]["Current"] == f"{preview['amps']:.3f} A"
+    key = str(uuid4())
+    inputs = SUN | {"module": "solar", "shade": 50}
+    recorded = trial(client, inputs, key).json()["attempt"]
+    assert recorded["result"]["readings"]["DC output"] == "50.00 W"
+    assert trial(client, inputs, key).json()["attempt"]["id"] == recorded["id"]
+    assert trial(client, inputs | {"cell_c": 50}, key).status_code == 409
+    progress = client.post("/api/session").json()["progress"]
+    assert progress["total"] == 3 and set(progress["completed"]) == {"lab"}
+    assert (
+        set(progress["models"]) == {"solar", "bulb"}
+        and progress["models"]["bulb"]["inputs"]["sample"] == sample
+    )
+    assert [entry["inputs"]["module"] for entry in progress["history"]] == ["solar", "bulb", "lab"]
+    client.cookies.clear()
+    assert client.post("/api/session").json()["progress"]["models"] == {}
+
+
+@pytest.mark.parametrize(
+    ("route", "payload"),
+    [
+        ("bulb", LAMP | {"volts": 6.5}),
+        ("bulb", LAMP | {"event": "invalid"}),
+        ("solar", SUN | {"shade": -1}),
+        ("solar", SUN | {"tilt": 91}),
+        ("solar", SUN | {"cell_c": 90}),
+    ],
+)
+def test_energy_controls_reject_invalid_trials(client, route, payload):
+    assert client.post(f"/api/models/{route}/preview", json=payload).status_code == 422
+    assert trial(client, payload | {"module": route}).status_code == 422
+    assert trial(client, LAMP | {"module": "bulb", "sample": 1000}).status_code == 422
+
+
+PENDULUM = {"length_m": 1, "mass_g": 150, "angle_deg": 30, "world": "earth"}
+GEARS = {"driver": 12, "driven": 36, "rpm": 90, "torque_nm": 0.5, "idler": False}
+LIFT = {"input_cm2": 2, "ram_cm2": 20, "effort_n": 50, "load_kg": 40, "volume_ml": 0}
+
+
+def bench_read(client, bench, settings):
+    response = client.post(f"/api/models/{bench}/preview", json=settings)
+    response.raise_for_status()
+    return response.json()
+
+
+def test_pendulum_nonlinear_period_and_motion(client):
+    reading = bench_read(client, "pendulum", PENDULUM)
+    assert reading["period_s"] > reading["small_period_s"]
+    assert len(reading["angles"]) == 161 and reading["angles"][0] == reading["angles"][-1] == 30
+    assert abs(reading["angles"][40]) < 0.001 and reading["angles"][80] == pytest.approx(
+        -30, abs=0.001
+    )
+    double_mass = bench_read(client, "pendulum", PENDULUM | {"mass_g": 300})
+    assert double_mass["period_s"] == reading["period_s"] and double_mass[
+        "energy_j"
+    ] == pytest.approx(2 * reading["energy_j"])
+    quarter_length = bench_read(client, "pendulum", PENDULUM | {"length_m": 0.25})
+    assert quarter_length["period_s"] == pytest.approx(reading["period_s"] / 2)
+    assert (
+        bench_read(client, "pendulum", PENDULUM | {"world": "moon"})["period_s"]
+        > reading["period_s"]
+    )
+    assert bench_read(client, "pendulum", PENDULUM | {"angle_deg": 0})["period_s"] is None
+
+
+def test_gear_train_ratio_direction_and_power(client):
+    pair = bench_read(client, "gears", GEARS)
+    assert pair["output_rpm"] == -30 and pair["output_torque_nm"] == 1.5 and pair["ratio"] == 3
+    idler = bench_read(client, "gears", GEARS | {"idler": True})
+    assert idler["output_rpm"] == 30 and idler["power_w"] == pair["power_w"]
+    assert bench_read(client, "gears", GEARS | {"rpm": -90})["output_rpm"] == 30
+    assert bench_read(client, "gears", GEARS | {"rpm": 0})["power_w"] == 0
+
+
+def test_hydraulic_stroke_blocked_load_and_upper_stop(client):
+    pump = bench_read(client, "hydraulics", LIFT)
+    assert pump["required_n"] == pytest.approx(39.24) and pump["capacity_n"] == 500
+    assert pump["available_kpa"] == 250 and pump["next_volume_ml"] == 10
+    held = bench_read(client, "hydraulics", LIFT | {"volume_ml": 10, "effort_n": 20})
+    assert (
+        held["height_mm"] == 5
+        and held["next_volume_ml"] == 10
+        and held["status"] == "More effort needed"
+    )
+    stop = bench_read(client, "hydraulics", LIFT | {"volume_ml": 157})
+    assert stop["next_volume_ml"] == 160
+    assert bench_read(client, "hydraulics", LIFT | {"volume_ml": 160})["status"] == "At upper stop"
+
+
+@pytest.mark.parametrize(
+    ("bench", "settings", "invalid"),
+    [
+        ("pendulum", PENDULUM, {"length_m": 0}),
+        ("gears", GEARS, {"driver": 0}),
+        ("hydraulics", LIFT, {"volume_ml": 161}),
+    ],
+)
+def test_mechanics_persistence_and_limits(client, bench, settings, invalid):
+    assert client.post(f"/api/models/{bench}/preview", json=settings | invalid).status_code == 422
+    assert trial(client, settings | invalid | {"module": bench}).status_code == 422
+    response = trial(client, settings | {"module": bench})
+    response.raise_for_status()
+    progress = client.post("/api/session").json()["progress"]
+    assert progress["total"] == 1 and progress["completed"] == {}
+    assert progress["models"][bench] == progress["history"][0] == response.json()["attempt"]

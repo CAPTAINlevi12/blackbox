@@ -2,14 +2,33 @@
 
 **Don’t just learn it. Experience it. Break it. Build it. Understand it.**
 
-BLACKBOX is an experiential learning workspace. The first playable lesson follows a brushed DC motor through five activities. A shared notebook records the learner’s inputs, measurements and feedback. A successful Lab trial supplies the reference voltage in What If?, so changing a circuit in one activity changes what the learner compares in the next.
+BLACKBOX is an experiential learning workspace with six selectable 3D objects: a DC motor, filament bulb, solar panel, pendulum, gear train and hydraulic lift. The motor has a five-activity learning path; the other objects have standalone experiments. All six share the learner notebook.
+
+The [learning studio](http://localhost:8174/) opens with a topic chooser, a full-width animated preview and a searchable catalogue. Scroll to reveal the experiments, or swipe, drag, or use the slider to browse the five motor activities. Motion can be paused and respects the device’s reduced-motion preference. Returning learners can reopen their last saved activity or continue the motor path at its first unfinished step.
+
+### Model benches
+
+| Bench | Try this experiment |
+| --- | --- |
+| [Electric bulb](http://localhost:8174/#bulb) | At **6 V**, inspect the first and last samples of the five-second cold start. The current falls from **7.17 A to 0.50 A** as resistance rises. Switch off from hot to see light and temperature decay after current reaches zero. Lift the glass, inspect the coil, slow or scrub the recording and save a specific sample. |
+| [Solar panel](http://localhost:8174/#solar) | Aim the module at a **1,000 W/m²** direct beam with **25 °C** cells: it produces **100 W DC** in this model. Pin that measurement, set the uniform shade filter to **50%**, then raise the cells to **50 °C**: the model gives **45 W**. Drag the orange tilt handle, inspect the angular power curve and save the setup. |
+
+### Mechanics benches
+
+| Bench | Try this experiment |
+| --- | --- |
+| [Pendulum](http://localhost:8174/#pendulum) | Drag the brass bob aside and release it. At the same release angle and gravity, changing length from 0.50 m to 2.00 m doubles the period. Doubling mass changes energy but not period. |
+| [Gear train](http://localhost:8174/#gears) | Drive a 36-tooth gear with a 12-tooth gear at 90 rpm. The output reads −30 rpm; adding an idler changes it to +30 rpm. Pause and step a single tooth to follow the mesh. |
+| [Hydraulic lift](http://localhost:8174/#hydraulics) | At 2 cm² pump area, 20 cm² ram area and 50 N effort, one 50 mm stroke lifts a 40 kg load by 5 mm. Reduce effort and try another stroke. Open the release valve to lower the platform. |
+
+### Motor activities
 
 | Activity | Try it in this build |
 | --- | --- |
 | **Explore** | Orbit the 3D cutaway, separate the motor parts, pick a component and turn the rotor. Optionally capture or upload a still image for Gemini to describe. |
-| **Lab** | Tap a 3D jumper to unplug or reconnect it; tap the LED to reverse it. Change voltage or resistance and watch the current markers, LED and meter. Aim for 5–15 mA. |
-| **Construct** | Drag parts from the front tray onto the numbered 3D stations, or tap a part and then a station. Rotate the armature and test the fit. A passing test shows the assembled motor turning. |
-| **What If?** | Adjust the motor voltage or resistor on the 3D bench. The server model drives the preview; submit a prediction to record the trial and curve. Shaft motion on the motor bench is slowed by a factor of 60 so it can be inspected. |
+| **Lab** | Wire the series circuit and aim for 5–15 mA. Switch to the voltmeter, place the red and black probes on any of six terminals, and swap them to check polarity. An electrically floating pair gives no defined voltage. |
+| **Construct** | Drag or tap to place the three motor parts. Align the shaft and test the fit, then run the assembled motor on the same dynamometer as What If?, starting at your saved Lab voltage. |
+| **What If?** | Vary supply voltage and opposing shaft torque. Watch acceleration, stall current or open-circuit coasting on the meters and eight-second strip recorder. Hold a trace to inspect it while the model keeps running. Saved predictions compare final powered speeds at the same load. A separate fixed-voltage resistor experiment is available. |
 | **Investigate** | Probe the live supply and current, isolate power, then probe each lead. Cite measurements from the fixed case to explain why the motor stopped. |
 
 Open **Optimus**, the miniature 3D robot in the bottom-right corner of any workbench page. It waves hello, looks toward your question as you type, and nods when it answers. Ask “Where is Explore?” for directions and a link, “What can I do here?” for the lesson map, or “How does a DC motor turn?” for a short explanation. Optimus answers in the browser without an API key.
@@ -54,9 +73,25 @@ The command prints one JSON object per report, with the receipt ID, date, page, 
 ## Models and exercise scope
 
 - **LED bench:** Ideal wires and supply, one series resistor, a fixed 2 V forward LED drop, no reverse current. An open wire gives zero current. At 5 V and 330 Ω the closed forward circuit reads about **9.09 mA**.
-- **Motor prediction:** A steady-state permanent-magnet model with fixed load current `0.5 A`, winding resistance `2 Ω`, and back-EMF constant `0.02 V·s/rad`. Speed is `max(0, V − I·R) / kₑ` in rad/s, converted to rpm. This starter model omits transients, heating and friction. The reference is the learner’s saved successful Lab voltage, or 6 V without a saved Lab trial.
+- **Motor stand:** `I = (V − Kω)/R`, `J·dω/dt = K·I − τload`, with `R = 2 Ω`, `K = 0.02` in SI units and `J = 0.0002 kg·m²` including the flywheel. The non-reversing shaft accepts 1–120 mN·m of constant opposing torque; the original lesson corresponds to 10 mN·m. Powered steps use the analytic first-order response. Opening the supply sets current to zero and the load slows the shaft to rest. The ideal connected supply can absorb current during deceleration. The animation is slowed 60×; the meters use model time. Winding inductance, thermal limits and switching transients are omitted. The voltage reference is the last successful Lab trial or 6 V.
+- **Voltmeter:** An ideal high-impedance meter resolves `V(red) − V(black)` from the current circuit topology and known voltage drops. At 5 V with a 330 Ω resistor and a forward LED, the resistor reads 3.00 V and the LED reads 2.00 V. Swapping probes negates the reading. The meter distinguishes an undefined floating measurement from a measured zero.
 - **Resistor prediction:** At 12 V, a change from 20 Ω to 40 Ω reduces current from 600 mA to 300 mA. The graph is computed from Ohm’s law.
-- **Investigation:** The case uses predefined readings and a deterministic evidence rubric. The assembly is a three-part, three-station exercise. This build covers one lesson; additional domains, general-purpose simulations and classroom management are future work.
+- **Investigation:** The motor case uses predefined readings and a deterministic evidence rubric. The assembly is a three-part, three-station exercise. Bulb and solar measurements appear in the notebook without awarding motor lesson completion.
+- **Filament bulb:** An ideal 6 V / 3 W teaching lamp is calibrated to 2,700 K at its rated point. Resistance is interpolated from selected tungsten `R(T)/R(300 K)` values. A lumped heat balance integrates electrical heating `V²/R(T)`, net thermal radiation proportional to `T⁴ − Troom⁴` and conduction proportional to `T − Troom`. The illustrative heat capacity is 0.0006 J/K; rated losses are split 90% radiation and 10% conduction. The supply has zero internal resistance, so its simulated cold-start surge is not a measured peak for a particular commercial bulb. Glow uses relative spectral radiance as a visual cue, not calibrated lumens. Each switching experiment starts from its stated initial condition.
+- **Solar panel:** Maximum available DC power follows the PVWatts v5 equation, with an illustrative 100 W rating at 1,000 W/m² and 25 °C and a −0.4%/°C power coefficient. Effective irradiance is the direct-normal beam multiplied by the incidence cosine and uniform-filter transmission. Sun and panel share an azimuth. Cell temperature is an independent input; diffuse/reflected irradiance, detailed reflection losses, partial-cell shading, bypass diodes and inverters are outside this experiment.
+- **Pendulum:** A point mass on a massless string obeys `θ″ = −(g/L) sin θ`. The nonlinear period is evaluated using the arithmetic–geometric mean; the angular trajectory is integrated over one period using RK4. At zero displacement the bob stays at rest. No air drag or pivot friction is included.
+- **Gears:** An ideal no-slip external gear pair trades angular speed for torque at constant power. The signed speed ratio is `−Nin/Nout` for two wheels and `+Nin/Nout` with an idler. All wheels use a common module. Shaft inertia, friction and backlash are omitted.
+- **Hydraulics:** `Pavailable = Fin/Ain`, `Fcapacity = Pavailable × Aout` and `rise = delivered volume/Aout`. A 50 mm pump stroke delivers oil only when available force exceeds the load weight, and only up to the 80 mm ram stop. The ideal check valve holds position between strokes. Changing either bore resets the oil volume. The model neglects cylinder friction, leakage and fluid head.
+
+### References for the instruments
+
+- [OpenStax: Pendulums](https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums), [KHK: Gear Trains](https://khkgears.net/new/gear_knowledge/gear_technical_reference/gear-trains.html), and [OpenStax: Pascal’s Principle and Hydraulics](https://openstax.org/books/university-physics-volume-1/pages/14-3-pascals-principle-and-hydraulics) — equations and physical assumptions for the mechanics benches.
+
+- [PhET: Circuit Construction Kit DC, Virtual Lab](https://phet.colorado.edu/sims/html/circuit-construction-kit-dc-virtual-lab/latest/circuit-construction-kit-dc-virtual-lab_en.html) — placing measurement tools in the same workspace as the circuit.
+- [Fluke: Measuring DC voltage](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-measure-dc-voltage-with-a-digital-multimeter) — COM/V probe placement and reversed-polarity readings.
+- [University of Michigan CTMS: Motor Speed, System Modeling](https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&section=SystemModeling) — torque/current and back-EMF/speed relationships. The constants and simplifications above are specific to this teaching model.
+- [Texas Christian University: Stefan–Boltzmann Law, table 1](https://personal.tcu.edu/ystrzhemechn/classes/2010/summer/Labs/lab22.htm) — tungsten resistance as a function of temperature; [American Journal of Physics lamp experiment](https://pubs.aip.org/ajp/article/81/7/512/1057555) — radiative and approximately linear thermal losses.
+- [pvlib: PVWatts DC model](https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.pvsystem.pvwatts_dc.html) and [Sandia PVPMC: plane-of-array beam](https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/plane-of-array-poa-irradiance/calculating-poa-irradiance/poa-beam/) — irradiance, cell temperature and beam projection.
 
 ## Verify and navigate the code
 
@@ -65,4 +100,4 @@ uv run --frozen pytest -q
 npm --prefix web run build
 ```
 
-`api/lesson.py` holds the models, evidence and grading. `api/storage.py` stores learners and trials. `api/guide.py` handles the optional Gemini call, while `api/main.py` exposes the endpoints. The Three.js / React Three Fiber scenes live in `web/src/simulation/`; their component state also drives the keyboard controls and notebook submissions. The tests cover model boundaries, preview readings, the linked path, browser isolation, concurrent retries and image handling.
+`api/lesson.py` holds the motor activities, evidence and grading. `api/energy.py` calculates lamp recordings and solar output. `api/storage.py` stores learners and trials. `api/guide.py` handles optional Gemini assistance, while `api/main.py` exposes the endpoints. The Three.js / React Three Fiber scenes live in `web/src/simulation/`; their state also drives the keyboard controls and notebook submissions.

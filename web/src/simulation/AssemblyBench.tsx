@@ -142,19 +142,19 @@ export default function AssemblyBench(props: Props) {
 
   return (
     <>
-      <Block size={[8.55, 0.15, 5.05]} at={[0, 0.06, 0]} color="#254051" />
+      <Block size={[8.55, 0.15, 5.05]} at={[0, 0.06, 0]} color="#bdc9ce" metal={0.1} />
       <group ref={docks}>
         {stations.map((name, i) => (
           <group key={name} position={[columns[i], 0, dockZ]} userData={{ station: i }}>
             <Block
               size={[2.44, 0.12, 1.67]}
               at={[0, 0.19, 0]}
-              color={over === i ? '#468b81' : '#30596b'}
+              color={over === i ? '#197575' : '#79929a'}
             />
             <Block
               size={[2.25, 0.03, 1.47]}
               at={[0, 0.265, 0]}
-              color={over === i ? '#4d9488' : '#193747'}
+              color={over === i ? '#a4d9c9' : '#d5e2df'}
             />
             <Tag text={`${i + 1} · ${name}`} at={[0, 0.38, 0.83]} width={1.91} color="#a6f4eb" />
           </group>
@@ -162,7 +162,7 @@ export default function AssemblyBench(props: Props) {
       </group>
       {partIds.map((part, i) => (
         <group key={part} position={[columns[i], 0, rackZ]}>
-          <Block size={[2.47, 0.07, 1.68]} at={[0, 0.16, 0]} color="#263949" />
+          <Block size={[2.47, 0.07, 1.68]} at={[0, 0.16, 0]} color="#87949c" />
           <Tag text={parts[part].name} at={[0, 0.28, 0.94]} width={1.73} />
         </group>
       ))}

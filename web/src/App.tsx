@@ -15,8 +15,10 @@ import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import Feedback from './Feedback'
 import Optimus from './Optimus'
 import ResultPlot from './ResultPlot'
-import Simulation from './Simulation'
-import { message, modules, post, route } from './lesson'
+import ModelWorkbench from './ModelWorkbenches'
+import MechanicsWorkbench from './MechanicsWorkbenches'
+import LearningHome from './LearningHome'
+import { isModel, message, modelBenches, modelIds, modules, pageName, post, route } from './lesson'
 import type { Activity, Attempt, Module, Page, Progress, Session, TrialProps } from './lesson'
 
 const workspaces = {
@@ -28,7 +30,7 @@ const workspaces = {
 }
 function currentPage(): Page {
   const name = window.location.hash.slice(1)
-  return route.includes(name as Module) ? (name as Module) : 'overview'
+  return isModel(name) ? name : route.includes(name as Module) ? (name as Module) : 'overview'
 }
 function accent(module: Module) {
   return { '--accent': modules[module].color } as CSSProperties
@@ -69,6 +71,16 @@ function Navigation({ page, progress }: { page: Page; progress?: Progress }) {
             </a>
           )
         })}
+        <div className="nav-label">Model benches</div>
+        {modelIds.map((id) => {
+          const { name, icon: Icon } = modelBenches[id]
+          return (
+            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>
+              <Icon size={18} />
+              <span>{name}</span>
+            </a>
+          )
+        })}
       </nav>
       <div className="sidebar-foot">
         <BookOpen size={17} />
@@ -84,6 +96,16 @@ function Navigation({ page, progress }: { page: Page; progress?: Progress }) {
 
 function trialSettings(activity: Activity): string {
   switch (activity.module) {
+    case 'pendulum':
+      return `${activity.length_m} m, ${activity.mass_g} g, ${activity.angle_deg}° release on ${activity.world}.`
+    case 'gears':
+      return `${activity.driver} → ${activity.driven} teeth, ${activity.rpm} rpm input, ${activity.torque_nm} N·m, ${activity.idler ? 'with' : 'without'} idler.`
+    case 'hydraulics':
+      return `${activity.input_cm2} cm² pump, ${activity.ram_cm2} cm² ram, ${activity.effort_n} N effort, ${activity.load_kg} kg load, ${activity.volume_ml} mL delivered.`
+    case 'bulb':
+      return `${activity.volts} V setting · ${activity.event === 'switch-on' ? 'switch on from 300 K' : 'open the switch from steady state'}.`
+    case 'solar':
+      return `${activity.tilt}° panel tilt, ${activity.elevation}° sun elevation, ${activity.irradiance} W/m² direct beam, ${activity.shade}% uniform shade, ${activity.cell_c} °C cells.`
     case 'explore':
       return `Selected principle: ${activity.principle}.`
     case 'lab':
@@ -91,7 +113,7 @@ function trialSettings(activity: Activity): string {
     case 'construct':
       return `Stations: ${activity.slots.map((part) => part ?? 'empty').join(' → ')}. Shaft angle: ${activity.shaft_angle}°.`
     case 'what-if':
-      return `${activity.model === 'motor' ? 'Motor supply' : 'Resistor'}: ${activity.setting} ${activity.model === 'motor' ? 'V' : 'Ω'}. Prediction: ${activity.prediction === 'same' ? 'no change' : activity.prediction}.`
+      return `${activity.model === 'motor' ? `Motor supply: ${activity.setting} V at ${activity.load_mnm ?? 10} mN·m` : `Resistor: ${activity.setting} Ω`}. Prediction: ${activity.prediction === 'same' ? 'no change' : activity.prediction}.`
     case 'investigate':
       return `Hypothesis: ${activity.cause.replaceAll('-', ' ')}. Evidence cited: ${activity.evidence.join(', ') || 'none'}.`
   }
@@ -109,13 +131,20 @@ function History({ progress }: { progress: Progress }) {
       ) : (
         <ol>
           {progress.history.map((a) => {
-            const info = modules[a.inputs.module]
+            const id = a.inputs.module
+            const info = isModel(id) ? modelBenches[id] : modules[id]
             return (
               <li key={a.id}>
                 <details>
                   <summary>
                     <span className="history-status">
-                      {a.result.passed ? <CheckCircle2 size={16} /> : <RotateCcw size={16} />}
+                      {isModel(id) ? (
+                        <ClipboardList size={16} />
+                      ) : a.result.passed ? (
+                        <CheckCircle2 size={16} />
+                      ) : (
+                        <RotateCcw size={16} />
+                      )}
                     </span>
                     <span>
                       <b>{a.result.headline}</b>
@@ -133,7 +162,15 @@ function History({ progress }: { progress: Progress }) {
                         {label}: <b>{value}</b>
                       </span>
                     ))}
-                    {a.result.plot && <ResultPlot plot={a.result.plot} />}
+                    {a.result.plot && (
+                      <ResultPlot
+                        plot={a.result.plot}
+                        referenceLabel={
+                          id === 'solar' ? 'Aimed at sun' : id === 'bulb' ? 'At switching' : 'Reference'
+                        }
+                        trialLabel={isModel(id) ? 'Saved reading' : 'Trial'}
+                      />
+                    )}
                   </div>
                 </details>
                 <a href={`#${a.inputs.module}`} aria-label={`Reopen ${info.name}`}>
@@ -145,57 +182,6 @@ function History({ progress }: { progress: Progress }) {
         </ol>
       )}
     </section>
-  )
-}
-
-function Overview({ progress }: { progress: Progress }) {
-  const next = route.find((id) => !progress.completed[id])
-  return (
-    <>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow">Connected lesson / 01</div>
-          <h1>The motor workbench</h1>
-          <p>
-            From a turning shaft to an open lead. Follow one DC motor through observation, experiments,
-            assembly and diagnosis.
-          </p>
-          <a className="primary" href={`#${next ?? 'explore'}`}>
-            {next ? (progress.total ? 'Continue lesson' : 'Start with Explore') : 'Revisit the lesson'}
-            <ArrowRight size={16} />
-          </a>
-        </div>
-        <div className="hero-art">
-          <Simulation kind="overview" />
-        </div>
-      </section>
-      <div className="section-heading">
-        <div className="eyebrow">Lesson map</div>
-        <h2>Five ways to work with one idea</h2>
-      </div>
-      <div className="module-map">
-        {route.map((id, i) => {
-          const { icon: Icon, name, verb } = modules[id]
-          return (
-            <a href={`#${id}`} key={id} style={accent(id)}>
-              <div className="flex items-center justify-between">
-                <Icon size={21} />
-                {progress.completed[id] ? (
-                  <Check size={16} aria-label="Completed" />
-                ) : (
-                  <small>0{i + 1}</small>
-                )}
-              </div>
-              <strong>{name}</strong>
-              <span>
-                {verb} <ArrowRight size={13} />
-              </span>
-            </a>
-          )
-        })}
-      </div>
-      <History progress={progress} />
-    </>
   )
 }
 
@@ -343,9 +329,14 @@ export default function App() {
   const [bootError, setBootError] = useState('')
   const [reload, setReload] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [saveError, setSaveError] = useState<{ module: Module; text: string } | null>(null)
+  const [saveError, setSaveError] = useState<{ module: Activity['module']; text: string } | null>(null)
+  const [feedbackHost, setFeedbackHost] = useState<HTMLSpanElement | null>(null)
   const sending = useRef(false)
-  const retries = useRef(new Map<Module, { payload: string; id: string }>())
+  const retries = useRef(new Map<Activity['module'], { payload: string; id: string }>())
+  useEffect(() => {
+    const title = page === 'overview' ? 'Learning studio' : pageName(page)
+    document.title = `BLACKBOX · ${title}`
+  }, [page])
   useEffect(() => {
     const visit = () => {
       setPage(currentPage())
@@ -395,7 +386,28 @@ export default function App() {
     }
   }
   const count = Object.keys(session?.progress.completed ?? {}).length
-  return (
+  const feedbackSlot = <span ref={setFeedbackHost} />
+  const content = page === 'overview' ? (
+    <LearningHome
+      progress={session?.progress}
+      feedback={feedbackSlot}
+      notebook={
+        session ? (
+          <History progress={session.progress} />
+        ) : (
+          <section className="panel history">
+            <h2>Lab notebook</h2>
+            <p role="status">{bootError || 'Loading your learning record…'}</p>
+            {bootError && (
+              <button type="button" className="secondary" onClick={() => setReload((n) => n + 1)}>
+                Retry connection
+              </button>
+            )}
+          </section>
+        )
+      }
+    />
+  ) : (
     <div className="shell">
       <a
         className="skip"
@@ -411,11 +423,13 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <div className="topline">
           <span>
-            Student workbench <i>/</i> DC motor
+            Student workbench <i>/</i> {isModel(page) ? modelBenches[page].name : 'DC motor'}
           </span>
           <div className="topline-actions">
-            <span className="progress-chip">{count} / 5 complete</span>
-            {session && <Feedback page={page} />}
+            <span className="progress-chip">
+              {isModel(page) ? 'Model experiment' : `${count} / 5 complete`}
+            </span>
+            {feedbackSlot}
           </div>
         </div>
         {!session ? (
@@ -428,8 +442,24 @@ export default function App() {
               </button>
             )}
           </section>
-        ) : page === 'overview' ? (
-          <Overview progress={session.progress} />
+        ) : page === 'gears' || page === 'pendulum' || page === 'hydraulics' ? (
+          <MechanicsWorkbench
+            key={page}
+            id={page}
+            session={session}
+            busy={busy}
+            save={save}
+            error={saveError?.module === page ? saveError.text : ''}
+          />
+        ) : isModel(page) ? (
+          <ModelWorkbench
+            key={page}
+            id={page}
+            session={session}
+            busy={busy}
+            save={save}
+            error={saveError?.module === page ? saveError.text : ''}
+          />
         ) : (
           <Workspace
             key={page}
@@ -444,7 +474,13 @@ export default function App() {
           BLACKBOX <span>Don’t just learn it. Experience it.</span>
         </footer>
       </main>
-      <Optimus page={page} />
     </div>
+  )
+  return (
+    <>
+      {content}
+      {session && <Feedback page={page} triggerHost={feedbackHost} />}
+      <Optimus page={page} />
+    </>
   )
 }

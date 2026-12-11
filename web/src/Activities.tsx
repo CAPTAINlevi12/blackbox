@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, GripVertical, RotateCw, X } from 'lucide-react'
 import Simulation from './Simulation'
-import { partIds, parts, stations } from './simulation/types'
+import {
+  partIds,
+  parts,
+  stations,
+  terminals,
+  type ModelPreview,
+  type ProbePair,
+} from './simulation/types'
 import { usePreview } from './usePreview'
 import PhotoExplorer from './PhotoExplorer'
 import type {
@@ -14,6 +21,7 @@ import type {
   Principle,
   Result,
   Slots,
+  Terminal,
   TrialProps,
 } from './lesson'
 
@@ -90,6 +98,18 @@ export function Lab({ session, busy, save }: TrialProps) {
   const prior = session.progress.latest.lab?.inputs
   const [circuit, setCircuit] = useState<Circuit>(prior?.module === 'lab' ? prior : startingCircuit)
   const { data: preview, error, retry } = usePreview<Result>('lab/preview', circuit)
+  const [measuring, setMeasuring] = useState(false)
+  const [activeProbe, setActiveProbe] = useState<keyof ProbePair>('red')
+  const [probes, setProbes] = useState<ProbePair>({ red: 'positive', black: 'negative' })
+  const meterInputs = useMemo(
+    () => (measuring ? { circuit, ...probes } : null),
+    [measuring, circuit, probes],
+  )
+  const meter = usePreview<{ volts: number | null }>('lab/voltmeter', meterInputs)
+  function contact(point: Terminal) {
+    setProbes((p) => ({ ...p, [activeProbe]: point }))
+    setActiveProbe(activeProbe === 'red' ? 'black' : 'red')
+  }
   function toggleWire(i: number) {
     const links: Circuit['links'] = [...circuit.links]
     links[i] = !links[i]
@@ -107,13 +127,80 @@ export function Lab({ session, busy, save }: TrialProps) {
         <div className="panel-label">Virtual electronics bench</div>
         <span className="tag">Series circuit</span>
       </div>
+      <div className="segments" aria-label="Bench tool">
+        <button type="button" aria-pressed={!measuring} onClick={() => setMeasuring(false)}>
+          Wire circuit
+        </button>
+        <button type="button" aria-pressed={measuring} onClick={() => setMeasuring(true)}>
+          Use voltmeter
+        </button>
+      </div>
       <Simulation
         kind="lab"
         circuit={circuit}
         current={parseFloat(preview?.readings.Current ?? '0')}
         onWire={toggleWire}
         onFlip={() => setCircuit({ ...circuit, forward: !circuit.forward })}
+        probes={measuring ? probes : null}
+        onContact={contact}
       />
+      {measuring && (
+        <section className="voltmeter-panel" aria-label="DC voltmeter">
+          <div className="meter-display">
+            <small>DC VOLTS · V⎓</small>
+            <strong data-reading="voltmeter">
+              {!meter.data
+                ? '—'
+                : meter.data.volts === null
+                  ? 'Floating'
+                  : `${meter.data.volts.toFixed(2)} V`}
+            </strong>
+            <small>
+              {meter.data?.volts === null
+                ? 'No defined voltage difference between these isolated nodes.'
+                : 'Red probe minus black probe'}
+            </small>
+          </div>
+          <div className="probe-pair">
+            {(['red', 'black'] as const).map((probe) => (
+              <div key={probe}>
+                <button
+                  type="button"
+                  aria-pressed={activeProbe === probe}
+                  onClick={() => setActiveProbe(probe)}
+                >
+                  {probe === 'red' ? 'Red · V' : 'Black · COM'}
+                </button>
+                <select
+                  aria-label={`${probe} probe terminal`}
+                  value={probes[probe]}
+                  onChange={(e) => setProbes((p) => ({ ...p, [probe]: e.target.value as Terminal }))}
+                >
+                  {Object.entries(terminals).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setProbes(({ red, black }) => ({ red: black, black: red }))}
+            >
+              Swap probes
+            </button>
+          </div>
+          {meter.error && (
+            <p role="alert">
+              {meter.error}{' '}
+              <button type="button" onClick={meter.retry}>
+                Retry meter
+              </button>
+            </p>
+          )}
+        </section>
+      )}
       <div className="meter" aria-live="polite">
         <div>
           <small>AMMETER</small>
@@ -234,6 +321,11 @@ export function Construct({ session, busy, save }: TrialProps) {
         onRemove={remove}
         onRotate={rotate}
         running={Boolean(showFit && tested)}
+        testVolts={
+          session.progress.completed.lab?.inputs.module === 'lab'
+            ? session.progress.completed.lab.inputs.volts
+            : 6
+        }
         onStop={() => setShowFit(false)}
       />
       <p className="small-note">
@@ -317,10 +409,14 @@ export function WhatIf({ session, busy, save }: TrialProps) {
   const [model, setModel] = useState<Prediction['model']>(initial?.model ?? 'motor')
   const [setting, setSetting] = useState(initial?.setting ?? (baseline === 9 ? 8 : 9))
   const [direction, setDirection] = useState<Direction | ''>('')
+  const [load, setLoad] = useState(initial?.load_mnm ?? 10)
   const motor = model === 'motor'
   const reference = motor ? baseline : 20
-  const inputs = useMemo(() => ({ model, setting }), [model, setting])
-  const preview = usePreview<{ value: number; unit: string }>('what-if/preview', inputs)
+  const inputs = useMemo(
+    () => ({ model, setting, ...(model === 'motor' ? { load_mnm: load } : {}) }),
+    [model, setting, load],
+  )
+  const preview = usePreview<ModelPreview>('what-if/preview', inputs)
   function adjust(step: -1 | 1) {
     setSetting((current) =>
       Math.min(motor ? 12 : 80, Math.max(motor ? 0 : 5, current + step * (motor ? 0.5 : 1))),
@@ -341,6 +437,7 @@ export function WhatIf({ session, busy, save }: TrialProps) {
             module: 'what-if',
             model,
             setting,
+            ...(motor ? { load_mnm: load } : {}),
             prediction: direction,
             lab_run: motor ? (savedLab?.id ?? null) : null,
           })
@@ -361,6 +458,9 @@ export function WhatIf({ session, busy, save }: TrialProps) {
         model={model}
         setting={setting}
         value={preview.data?.value ?? null}
+        drive={preview.data?.drive}
+        load={load}
+        onLoad={setLoad}
         onAdjust={adjust}
       />
       {preview.error && (
@@ -378,7 +478,7 @@ export function WhatIf({ session, busy, save }: TrialProps) {
         </strong>
         <p>
           {motor
-            ? 'Fixed-load motor · 0.5 A load current · 2 Ω winding · 0.02 V·s/rad back-EMF constant.'
+            ? `Reference and trial use ${load} mN·m shaft load. Predict the final powered speed after the shaft settles.`
             : 'Ideal resistor connected to a fixed 12 V supply.'}
         </p>
       </div>

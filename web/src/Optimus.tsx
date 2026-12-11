@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowRight, ChevronDown, Send, X } from 'lucide-react'
-import type { Page } from './lesson'
-import { answerQuestion, pageName, type Reply } from './optimusGuide'
+import { pageName, type Page } from './lesson'
+import { answerQuestion, type Reply } from './optimusGuide'
 import PrimeAvatar, { type Gesture } from './PrimeAvatar'
 import './optimus.css'
 
@@ -100,7 +100,7 @@ export default function Optimus({ page }: { page: Page }) {
             tabIndex={0}
           >
             <p>
-              Looking for a section? Tell me what you’d like to try, or ask me about the DC motor lesson.
+              Looking for a section? Tell me which experiment you’d like to try, or ask me about the DC motor lesson.
             </p>
             {turns.length === 0 && (
               <div className="optimus-options" role="group" aria-label="Suggested questions">
@@ -129,7 +129,7 @@ export default function Optimus({ page }: { page: Page }) {
                             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
                             setGesture('point')
                             setOpen(false)
-                            document.getElementById('main')?.focus({ preventScroll: true })
+                            requestAnimationFrame(() => document.querySelector('main')?.focus({ preventScroll: true }))
                             if (to === page) window.scrollTo(0, 0)
                           }}
                         >

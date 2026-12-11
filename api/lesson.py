@@ -1,19 +1,20 @@
 """Inputs and deterministic models for the first lesson: a brushed DC motor."""
 
+from functools import partial
 from math import pi
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
+
+from .energy import BulbTrial, SolarTrial, bulb_result, solar_result
+from .mechanics import GearTrial, LiftTrial, PendulumTrial, mechanics_result
+from .records import Input, Plot, Result
 
 Module = Literal["explore", "lab", "construct", "what-if", "investigate"]
 Part = Literal["housing", "armature", "cap"]
 EvidenceId = Literal["supply", "current", "lead-a", "lead-b"]
 Direction = Literal["rise", "fall", "same"]
-
-
-class Input(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class Observation(Input):
@@ -27,6 +28,15 @@ class Circuit(Input):
     ohms: Literal[100, 220, 330, 470, 680, 1000]
     links: tuple[bool, bool, bool]
     forward: bool
+
+
+Terminal = Literal["positive", "resistor-in", "resistor-out", "led-in", "led-out", "negative"]
+
+
+class MeterTest(Input):
+    circuit: Circuit
+    red: Terminal
+    black: Terminal
 
 
 class Assembly(Input):
@@ -45,13 +55,14 @@ class Assembly(Input):
 class ModelSetting(Input):
     model: Literal["motor", "resistor"]
     setting: float
+    load_mnm: float = Field(default=10, ge=1, le=120)
 
     @model_validator(mode="after")
     def supported_range(self):
         if self.model == "motor":
             if not 0 <= self.setting <= 12:
                 raise ValueError("The motor supply must be between 0 and 12 V.")
-        elif not 5 <= self.setting <= 80:
+        elif not 5 <= self.setting <= 80 or self.load_mnm != 10:
             raise ValueError("The resistor model uses 5–80 Ω and a fixed 12 V supply.")
         return self
 
@@ -75,29 +86,23 @@ class Diagnosis(Input):
 
 
 Activity = Annotated[
-    Observation | Circuit | Assembly | Prediction | Diagnosis, Field(discriminator="module")
+    Observation
+    | Circuit
+    | Assembly
+    | Prediction
+    | Diagnosis
+    | BulbTrial
+    | SolarTrial
+    | PendulumTrial
+    | GearTrial
+    | LiftTrial,
+    Field(discriminator="module"),
 ]
 
 
 class Submission(Input):
     request_id: UUID
     activity: Activity
-
-
-class Plot(BaseModel):
-    x_label: str
-    y_label: str
-    points: list[tuple[float, float]]
-    baseline: tuple[float, float]
-    trial: tuple[float, float]
-
-
-class Result(BaseModel):
-    passed: bool
-    headline: str
-    detail: str
-    readings: dict[str, str] = Field(default_factory=dict)
-    plot: Plot | None = None
 
 
 EVIDENCE = [
@@ -136,8 +141,49 @@ HINTS: dict[str, str] = {
 }
 
 
+def led_current_ma(activity: Circuit) -> float:
+    if not all(activity.links) or not activity.forward:
+        return 0.0
+    return 1000 * max(0, activity.volts - 2) / activity.ohms
+
+
+def meter_voltage(test: MeterTest) -> float | None:
+    """Find V(red) − V(black) using only known voltage differences. No path means floating."""
+    circuit = test.circuit
+    amps = led_current_ma(circuit) / 1000
+    edges = [
+        ("positive", "negative", circuit.volts),
+        ("resistor-in", "resistor-out", amps * circuit.ohms),
+    ]
+    wire_ends = [("positive", "resistor-in"), ("resistor-out", "led-in"), ("led-out", "negative")]
+    edges.extend(
+        (a, b, 0.0) for (a, b), connected in zip(wire_ends, circuit.links, strict=True) if connected
+    )
+    if amps > 0:
+        edges.append(("led-in", "led-out", 2.0))
+    adjacent: dict[str, list[tuple[str, float]]] = {}
+    for a, b, drop in edges:
+        adjacent.setdefault(a, []).append((b, -drop))
+        adjacent.setdefault(b, []).append((a, drop))
+    pending = [(test.black, 0.0)]
+    visited = set()
+    while pending:
+        node, voltage = pending.pop()
+        if node == test.red:
+            return round(voltage, 6)
+        if node in visited:
+            continue
+        visited.add(node)
+        pending.extend(
+            (other, voltage + change)
+            for other, change in adjacent.get(node, [])
+            if other not in visited
+        )
+    return None
+
+
 def circuit_result(activity: Circuit) -> Result:
-    current = 0.0
+    current = led_current_ma(activity)
     if not all(activity.links):
         detail = "At least one wire is open, so the series loop carries no current."
     elif not activity.forward:
@@ -145,7 +191,6 @@ def circuit_result(activity: Circuit) -> Result:
     elif activity.volts <= 2:
         detail = "The supply does not exceed the modelled 2 V forward drop."
     else:
-        current = 1000 * (activity.volts - 2) / activity.ohms
         detail = f"({activity.volts:g} V − 2 V) / {activity.ohms} Ω = {current:.2f} mA."
     passed = 5 <= current <= 15
     return Result(
@@ -156,10 +201,19 @@ def circuit_result(activity: Circuit) -> Result:
     )
 
 
-def motor_rpm(voltage: float) -> float:
-    # Fixed load demands 0.5 A; winding R = 2 Ω and back-EMF constant = 0.02 V·s/rad.
-    # Ignore friction/transients. Below the required load torque the motor stalls.
-    return max(0, voltage - 0.5 * 2) / 0.02 * 60 / (2 * pi)
+WINDING_OHMS = 2.0
+MOTOR_K = 0.02  # Both Kt (N·m/A) and Ke (V·s/rad), in SI units.
+ROTOR_INERTIA = 0.0002  # kg·m², including the bench flywheel
+RPM_PER_RAD_S = 60 / (2 * pi)
+
+
+def equilibrium_rpm(voltage: float, load_mnm: float) -> float:
+    load_amps = load_mnm / (1000 * MOTOR_K)
+    return (voltage - load_amps * WINDING_OHMS) / MOTOR_K * RPM_PER_RAD_S
+
+
+def motor_rpm(voltage: float, load_mnm: float = 10) -> float:
+    return max(0.0, equilibrium_rpm(voltage, load_mnm))
 
 
 def resistor_ma(resistance: float) -> float:
@@ -168,16 +222,30 @@ def resistor_ma(resistance: float) -> float:
 
 def model_preview(activity: ModelSetting) -> dict:
     if activity.model == "motor":
-        return {"value": motor_rpm(activity.setting), "unit": "rpm"}
+        # The client evaluates the analytic step response locally between control changes.
+        # Keep the unclamped equilibrium: an overloaded shaft decelerates to zero in finite time.
+        equilibrium = equilibrium_rpm(activity.setting, activity.load_mnm)
+        return {
+            "value": max(0, equilibrium),
+            "unit": "rpm",
+            "drive": {
+                "volts": activity.setting,
+                "equilibrium_rpm": equilibrium,
+                "time_constant_s": ROTOR_INERTIA * WINDING_OHMS / MOTOR_K**2,
+                "coast_rpm_s": activity.load_mnm / 1000 / ROTOR_INERTIA * RPM_PER_RAD_S,
+                "ohms": WINDING_OHMS,
+                "emf_v_per_rpm": MOTOR_K / RPM_PER_RAD_S,
+            },
+        }
     return {"value": resistor_ma(activity.setting), "unit": "mA"}
 
 
 def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
     if activity.model == "motor":
-        model = motor_rpm
+        model = partial(motor_rpm, load_mnm=activity.load_mnm)
         baseline, inputs, unit = reference_voltage, range(13), "rpm"
         x_label, y_label = "Supply (V)", "Speed (rpm)"
-        detail = "Fixed-load model: ω = max(0, V − I·R) / kₑ, converted to rpm."
+        detail = f"Both steady-state readings use {activity.load_mnm:g} mN·m of opposing torque. Below the torque needed to start, the shaft stalls."
     else:
         model = resistor_ma
         baseline, inputs, unit = 20.0, range(5, 81), "mA"
@@ -212,6 +280,12 @@ def prediction_result(activity: Prediction, reference_voltage: float) -> Result:
 
 
 def evaluate(activity: Activity, reference_voltage: float = 6.0) -> Result:
+    if isinstance(activity, (PendulumTrial, GearTrial, LiftTrial)):
+        return mechanics_result(activity)
+    if isinstance(activity, BulbTrial):
+        return bulb_result(activity)
+    if isinstance(activity, SolarTrial):
+        return solar_result(activity)
     if isinstance(activity, Observation):
         passed = activity.principle == "electromagnetism"
         return Result(

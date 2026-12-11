@@ -11,13 +11,14 @@ from sqlalchemy import JSON, ForeignKey, Integer, String, UniqueConstraint, insp
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from .lesson import Input, Module
+from .lesson import Module
+from .records import Input
 from .storage import Base, Learner, database
 
 
 class FeedbackSubmission(Input):
     request_id: UUID
-    page: Module | Literal["overview"]
+    page: Module | Literal["overview", "bulb", "solar", "pendulum", "gears", "hydraulics"]
     category: Literal["experience", "idea", "issue"]
     rating: int | None = Field(default=None, strict=True, ge=1, le=5)
     comment: str = Field(default="", max_length=1200)

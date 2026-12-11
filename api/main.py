@@ -9,16 +9,27 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from . import feedback, storage
+from .energy import BulbSettings, SolarSettings, bulb_preview, solar_preview
 from .guide import MAX_IMAGE_BYTES, MIME_FORMAT, Gemini, GuideUnavailable, prepare_image
 from .lesson import (
     EVIDENCE,
     HINTS,
     Circuit,
+    MeterTest,
     ModelSetting,
     Module,
     Submission,
     circuit_result,
+    meter_voltage,
     model_preview,
+)
+from .mechanics import (
+    GearSettings,
+    LiftSettings,
+    PendulumSettings,
+    gear_preview,
+    lift_preview,
+    pendulum_preview,
 )
 
 COOKIE = "blackbox_learner"
@@ -85,6 +96,10 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     def preview(activity: Circuit):
         return circuit_result(activity)
 
+    @app.post("/api/lab/voltmeter")
+    def read_meter(test: MeterTest):
+        return {"volts": meter_voltage(test)}
+
     @app.post("/api/what-if/preview")
     def preview_model(activity: ModelSetting):
         return model_preview(activity)
@@ -98,6 +113,26 @@ def create_app(database_url: str | None = None, guide: Gemini | None = None) -> 
     def submit_feedback(submission: feedback.FeedbackSubmission, learner: Learner, db: Db):
         report = feedback.save_feedback(db, learner, submission)
         return {"id": report.request_id}
+
+    @app.post("/api/models/bulb/preview")
+    def preview_bulb(settings: BulbSettings):
+        return bulb_preview(settings)
+
+    @app.post("/api/models/solar/preview")
+    def preview_solar(settings: SolarSettings):
+        return solar_preview(settings)
+
+    @app.post("/api/models/pendulum/preview")
+    def preview_pendulum(settings: PendulumSettings):
+        return pendulum_preview(settings)
+
+    @app.post("/api/models/gears/preview")
+    def preview_gears(settings: GearSettings):
+        return gear_preview(settings)
+
+    @app.post("/api/models/hydraulics/preview")
+    def preview_lift(settings: LiftSettings):
+        return lift_preview(settings)
 
     @app.post("/api/hints/{module}")
     async def hint(module: Module, learner: Learner, db: Db):

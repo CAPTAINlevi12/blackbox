@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, Group, Shape, Vector3 } from 'three'
+import { CatmullRomCurve3, Group, Path, Shape, Vector3 } from 'three'
 import { Axle, Block } from './Geometry'
 import { pick } from './Stage'
 import { partIds } from './types'
@@ -36,7 +36,7 @@ function Sleeve({
   }, [inner, outer, start, end])
   const settings = useMemo(() => ({ depth: length, bevelEnabled: false, curveSegments: 26 }), [length])
   return (
-    <mesh rotation-y={Math.PI / 2} position-x={x - length / 2}>
+    <mesh rotation-y={Math.PI / 2} position-x={x - length / 2} castShadow receiveShadow>
       <extrudeGeometry args={[shape, settings]} />
       <meshStandardMaterial color={color} metalness={0.6} roughness={0.32} />
     </mesh>
@@ -86,7 +86,7 @@ function Armature({ selected }: { selected: boolean }) {
       {[0, 1, 2].map((pole) => (
         <group key={pole} rotation-x={(pole * TURN) / 3}>
           <Block at={[0, 0.31, 0]} size={[1.12, 0.31, 0.2]} color="#586873" />
-          <mesh>
+          <mesh castShadow receiveShadow>
             <tubeGeometry args={[winding, 240, 0.021, 6, false]} />
             <meshStandardMaterial
               color={selected ? '#ffc181' : '#d9874f'}
@@ -138,20 +138,54 @@ function BrushCap({ selected }: { selected: boolean }) {
   )
 }
 
-export function MotorPart({ part, selected = false }: { part: Part; selected?: boolean }) {
+export const MotorPart = memo(function MotorPart({
+  part,
+  selected = false,
+}: {
+  part: Part
+  selected?: boolean
+}) {
   if (part === 'housing') return <Housing selected={selected} />
   if (part === 'armature') return <Armature selected={selected} />
   return <BrushCap selected={selected} />
-}
+})
+
+const Flywheel = memo(function Flywheel() {
+  const face = useMemo(() => {
+    const disc = new Shape()
+    disc.absarc(0, 0, 0.59, 0, TURN, false)
+    for (let i = 0; i < 5; i++) {
+      const hole = new Path()
+      const angle = (i * TURN) / 5
+      hole.absarc(0.35 * Math.cos(angle), 0.35 * Math.sin(angle), 0.107, 0, TURN, true)
+      disc.holes.push(hole)
+    }
+    return disc
+  }, [])
+  return (
+    <group position-x={1.57}>
+      <mesh rotation-y={Math.PI / 2} castShadow receiveShadow>
+        <extrudeGeometry args={[face, { depth: 0.15, curveSegments: 22, bevelEnabled: false }]} />
+        <meshStandardMaterial color="#56676d" metalness={0.78} roughness={0.26} />
+      </mesh>
+      <Axle x={0.12} radius={0.17} length={0.16} color="#adb8bc" />
+      <Block at={[0.155, 0.49, 0]} size={[0.015, 0.12, 0.047]} color="#f8cf7b" />
+    </group>
+  )
+})
 
 export function Motor({
   separation = 0,
   speed = 0,
+  handAngle = 0,
+  flywheel = false,
   selected,
   onSelect,
 }: {
   separation?: number
   speed?: number
+  handAngle?: number
+  flywheel?: boolean
   selected?: Part
   onSelect?: (p: Part) => void
 }) {
@@ -173,12 +207,25 @@ export function Motor({
           key={part}
           name={part}
           position-x={offset[part]}
+          rotation-x={part === 'armature' ? handAngle : 0}
           ref={part === 'armature' ? rotor : undefined}
           onClick={onSelect ? (e) => pick(e, () => onSelect(part)) : undefined}
         >
           <MotorPart part={part} selected={selected === part} />
+          {part === 'armature' && flywheel && <Flywheel />}
         </group>
       ))}
     </group>
+  )
+}
+
+export function MotorStand(props: Parameters<typeof Motor>[0]) {
+  return (
+    <>
+      <Block at={[0, 0.09, 0]} size={[3, 0.22, 1.67]} color="#667c83" />
+      <group position={[0, 1.06, 0]}>
+        <Motor {...props} />
+      </group>
+    </>
   )
 }

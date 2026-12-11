@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Angry,
   Bug,
@@ -15,8 +16,7 @@ import {
   Star,
   X,
 } from 'lucide-react'
-import { message, modules, post } from './lesson'
-import type { Module } from './lesson'
+import { message, pageName, post, type Page } from './lesson'
 import './feedback.css'
 
 const categories = {
@@ -50,14 +50,13 @@ const ratings = [
 ]
 const maxCommentLength = 1200
 
-type FeedbackPage = Module | 'overview'
-type Draft = { page: FeedbackPage; category: Category; rating: number | null; comment: string }
+type Draft = { page: Page; category: Category; rating: number | null; comment: string }
 
-function newDraft(page: FeedbackPage): Draft {
+function newDraft(page: Page): Draft {
   return { page, category: 'experience', rating: null, comment: '' }
 }
 
-export default function Feedback({ page }: { page: FeedbackPage }) {
+export default function Feedback({ page, triggerHost }: { page: Page; triggerHost: HTMLElement | null }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const sending = useRef(false)
@@ -68,7 +67,7 @@ export default function Feedback({ page }: { page: FeedbackPage }) {
   const [receipt, setReceipt] = useState<string | null>(null)
   const category = categories[draft.category]
   const experience = draft.category === 'experience'
-  const context = draft.page === 'overview' ? 'Overview' : modules[draft.page].name
+  const context = pageName(draft.page)
   const selectedRating = ratings.find(({ score }) => score === draft.rating)
 
   useEffect(() => {
@@ -136,14 +135,12 @@ export default function Feedback({ page }: { page: FeedbackPage }) {
 
   return (
     <>
-      <button
-        className="secondary feedback-trigger"
-        type="button"
-        onClick={open}
-        aria-haspopup="dialog"
-      >
-        <MessageSquare size={16} aria-hidden="true" /> Feedback
-      </button>
+      {triggerHost && createPortal(
+        <button className="secondary feedback-trigger" type="button" onClick={open} aria-haspopup="dialog">
+          <MessageSquare size={16} aria-hidden="true" /> Feedback
+        </button>,
+        triggerHost,
+      )}
       <dialog
         className="feedback-dialog"
         ref={dialog}

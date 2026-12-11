@@ -1,6 +1,8 @@
 .sim-stage {
-  background: #0c1c29;
-  border: 1px solid #375262;
+  color-scheme: light;
+  color: #172f3c;
+  background: white;
+  border: 1px solid #b4c6d0;
   border-radius: 9px;
   overflow: hidden;
   min-width: 0;
@@ -21,16 +23,16 @@
 }
 .sim-header {
   justify-content: space-between;
-  border-bottom: 1px solid #2a414f;
-  background: #132733;
+  border-bottom: 1px solid #d9e3e8;
+  background: #f6f9fa;
 }
 .sim-header > span {
   font-size: 0.8rem;
   font-weight: 680;
-  color: #e1edf0;
+  color: #1b3749;
 }
 .sim-header > span > svg {
-  color: var(--accent);
+  color: #12737a;
   flex-shrink: 0;
 }
 .sim-camera-tools {
@@ -42,14 +44,15 @@
   width: 30px;
   height: 30px;
   border-radius: 4px;
-  color: #bdcfd9;
+  color: #395567;
 }
 .sim-tools button:hover,
 .sim-camera-tools button:hover {
-  background: #2b4556;
-  color: white;
+  background: #deedf0;
+  color: #123f50;
 }
 .sim-surface {
+  background: white;
   position: relative;
   height: clamp(285px, 31vw, 445px);
   touch-action: none;
@@ -64,40 +67,38 @@
 .sim-surface canvas {
   touch-action: none;
 }
-.hero-art .sim-surface {
-  height: clamp(180px, 16.5vw, 250px);
-}
 .sim-tools {
   flex-wrap: wrap;
-  border-top: 1px solid #2c424e;
+  border-top: 1px solid #d5e1e7;
   gap: 6px;
 }
 .sim-tools span {
   margin-right: auto;
-  color: #b1c9d6;
+  color: #355261;
   font:
     600 0.73rem/1.4 ui-monospace,
     monospace;
 }
 .sim-tools button {
-  border: 1px solid #385360;
+  border: 1px solid #bbcdd5;
   padding: 5px 9px;
   border-radius: 4px;
-  background: #192f3f;
-  color: #d6e5ed;
+  background: #f5f9fa;
+  color: #244555;
   font-size: 0.77rem;
 }
 .sim-tools button[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: #567986;
+  color: #075d62;
+  background: #e0f3f0;
+  border-color: #73aaa8;
 }
 .sim-caption {
-  color: #c2d4df;
+  color: #35505e;
   font-size: 0.76rem;
   line-height: 1.48;
 }
 .sim-caption span {
-  color: #94afbe;
+  color: #526a78;
 }
 .sim-stage:fullscreen {
   display: flex;
@@ -115,12 +116,223 @@
 .scene-fallback {
   padding: 20px;
   min-height: 115px;
-  color: #beced8;
-  background: #152735;
+  color: #294656;
+  background: #f9fbfc;
   border-radius: 6px;
 }
 .scene-fallback p {
+  color: #405d6a;
   margin: 8px 0;
+}
+.sim-stage :focus-visible {
+  outline: 2px solid #087c86;
+  outline-offset: 2px;
+}
+.sim-camera-tools button[aria-pressed='true'] {
+  background: #e5eff2;
+  color: #175461;
+}
+
+.drive-console {
+  width: 100%;
+  display: grid;
+  gap: 11px;
+  color: #223b46;
+  padding: 4px 0;
+}
+.drive-controls,
+.scope-head,
+.scope-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.drive-controls b {
+  font:
+    650 0.88rem Consolas,
+    monospace;
+  padding: 0 4px;
+}
+.drive-status {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: #24544d;
+}
+.drive-controls .power-key {
+  border-color: #638e8c;
+  color: #135e5e;
+}
+.drive-instruments {
+  display: grid;
+  grid-template-columns: minmax(135px, 0.7fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 16px;
+}
+.brake-setting,
+.specimen-sliders label {
+  font-weight: 650;
+  font-size: 0.78rem;
+  color: #304a56;
+}
+.brake-setting output {
+  color: #006d72;
+  font-variant-numeric: tabular-nums;
+  float: none;
+  margin-left: 5px;
+}
+.sim-stage input[type='range'] {
+  accent-color: #16757d;
+  margin: 7px 0 0;
+  cursor: pointer;
+}
+.drive-instruments dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.drive-instruments dl > div {
+  padding: 7px 9px;
+  border: 1px solid #cbdadf;
+  border-radius: 4px;
+  background: #f5f8f8;
+}
+.drive-instruments dt,
+.drive-reference {
+  font-size: 0.69rem;
+  color: #46616b;
+}
+.drive-instruments dd {
+  font:
+    650 clamp(0.82rem, 1.5vw, 1.1rem)/1.4 Consolas,
+    monospace;
+  color: #123c46;
+  font-variant-numeric: tabular-nums;
+  margin: 1px 0 0;
+}
+.drive-instruments dd small {
+  color: #516b76;
+  font-size: 0.7rem;
+}
+.scope {
+  background: #f8fbfa;
+  border: 1px solid #c5d6d7;
+  border-radius: 4px;
+  padding: 8px 10px 3px;
+}
+.scope-head b {
+  font-size: 0.78rem;
+}
+.scope-head small,
+.scope-scale small {
+  color: #536e76;
+  font-size: 0.66rem;
+}
+.scope-actions {
+  margin-left: auto;
+}
+.scope-actions button {
+  font-size: 0.68rem;
+  padding: 3px 7px;
+}
+.scope-plot {
+  display: flex;
+  margin-top: 4px;
+}
+.scope-scale {
+  min-width: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.scope-plot svg {
+  width: 100%;
+  min-width: 0;
+  height: 62px;
+}
+.specimen-sliders {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.voltmeter-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-top: 10px;
+  background: #f5f8f7;
+  color: #24404b;
+  color-scheme: light;
+  border-radius: 7px;
+}
+.meter-display {
+  background: #dce5d3;
+  border: 1px solid #aab4a0;
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-width: 145px;
+  flex: 1;
+}
+.meter-display small,
+.meter-display strong {
+  display: block;
+  color: #334938;
+}
+.meter-display small {
+  font-size: 0.66rem;
+}
+.meter-display strong {
+  font:
+    650 1.48rem/1.5 Consolas,
+    monospace;
+}
+.probe-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  flex: 2;
+}
+.probe-pair > div {
+  flex: 1 1 95px;
+}
+.probe-pair button,
+.probe-pair select {
+  background: white;
+  color: #233f49;
+  font-size: 0.77rem;
+  border: 1px solid #b9cbd0;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+.probe-pair button[aria-pressed='true'] {
+  border-color: #246e76;
+  box-shadow: inset 0 0 0 1px #246e76;
+}
+.probe-pair > div:first-child button {
+  color: #a13123;
+}
+@media (max-width: 600px) {
+  .drive-instruments {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .drive-instruments dl > div {
+    padding: 5px 7px;
+  }
+  .scope-actions {
+    margin-left: 0;
+  }
+  .scope-head {
+    gap: 4px;
+  }
+  .drive-status {
+    margin-left: 0;
+  }
 }
 .probe-controls {
   display: flex;
@@ -134,8 +346,8 @@
 }
 .probe-status {
   padding: 9px 12px;
-  background: #0c1c29;
-  color: #d0e3ec;
+  background: #eaf2f2;
+  color: #304e5d;
   font-size: 0.88rem;
 }
 .sim-stage + .reference-readout {

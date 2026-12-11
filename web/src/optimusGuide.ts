@@ -1,20 +1,18 @@
-import { modules, route, type Module, type Page } from './lesson'
+import { isModel, modelBenches, modelIds, modules, pageName, route, type Module, type Page } from './lesson'
 import { parts } from './simulation/types'
 
 export type Reply = { text: string; links?: Page[] }
 
-export function pageName(page: Page) {
-  return page === 'overview' ? 'Overview' : modules[page].name
-}
-
 function directions(to: Page, from: Page): Reply {
   const name = pageName(to)
-  const where = to === from
-    ? `You’re already on ${name}.`
-    : `Choose ${name} in the workspace navigation.`
-  const description = to === 'overview'
-    ? 'Overview contains the lesson map and your lab notebook.'
-    : modules[to].intro
+  let where = `Choose ${name} in the workspace navigation.`
+  if (to === from) where = `You’re already on ${name}.`
+  else if (from === 'overview') {
+    const section = isModel(to) ? 'Choose an experiment' : 'One motor, five ways to learn'
+    where = `On Overview, open ${name} under “${section}”.`
+  }
+  const description = to === 'overview' ? 'Overview contains the experiment catalog, motor path and lab notebook.'
+    : isModel(to) ? modelBenches[to].description : modules[to].intro
   return { text: `${where} ${description}`, links: [to] }
 }
 
@@ -70,8 +68,8 @@ const concepts: { terms: RegExp; text: string; page: Module }[] = [
 ]
 
 const catalog: Reply = {
-  text: 'BLACKBOX is a hands-on workbench about a brushed DC motor. Inspect its parts, wire an LED circuit, assemble the motor, predict how a change affects a reading, or diagnose a stalled motor. Choose an activity below; your saved trials appear in the notebook on Overview.',
-  links: route,
+  text: 'The learning studio has six experiments. Follow a brushed DC motor through five activities, or try the electric bulb, solar panel, pendulum, gear train and hydraulic lift. They all share the notebook on Overview.',
+  links: [...route, ...modelIds],
 }
 
 const lessonTopic: Reply = {
@@ -89,26 +87,29 @@ function normalize(text: string) {
 
 export function answerQuestion(question: string, page: Page, previous?: Reply): Reply {
   const text = normalize(question)
-  const module = route.find((id) => ` ${text} `.includes(` ${normalize(modules[id].name)} `))
-  const named = module ?? (/\b(overview|home|lesson map)\b/.test(text) ? 'overview' : undefined)
+  const hasName = (name: string) => ` ${text} `.includes(` ${normalize(name)} `)
+  const model = modelIds.find((id) => hasName(id) || hasName(modelBenches[id].name))
+  const module = route.find((id) => hasName(modules[id].name))
+  const named = model ?? module ?? (/\b(overview|home|lesson map)\b/.test(text) ? 'overview' : undefined)
   const task = route.find((id) => activitiesByTask[id].test(text))
   const concept = concepts.find(({ terms }) => terms.test(text))
 
   // The lab notebook lives on Overview, even though its name contains “Lab”.
   if (/\b(notebook|history|saved (work|trials?|readings?)|progress)\b/.test(text)) {
     return {
-      text: 'Open Overview and scroll below the lesson map to the Lab notebook. Select a saved trial to see its settings, readings and feedback.',
+      text: 'Open Overview and select Notebook at the top of the page. Select a saved trial to see its settings, readings and feedback.',
       links: ['overview'],
     }
   }
   if (/\b(feedback|report a (bug|problem))\b/.test(text)) {
     return {
-      text: 'Choose Feedback next to the completion count at the top of the workbench. You can rate the experience, suggest an idea or report a problem.',
+      text: 'Choose Feedback at the top of the page. You can rate the experience, suggest an idea or report a problem.',
     }
   }
   if (/\b(where am i|current (page|section))\b/.test(text)) return directions(page, page)
   if (/\b(next|comes after)\b/.test(text) || (named && /\bafter\b/.test(text))) {
     const current = named ?? page
+    if (isModel(current)) return { text: `${pageName(current)} is a standalone experiment. Choose another bench on Overview when you’re ready.`, links: ['overview'] }
     const next = current === 'overview' ? route[0] : route[route.indexOf(current) + 1]
     if (next) return directions(next, page)
     return {
@@ -117,6 +118,7 @@ export function answerQuestion(question: string, page: Page, previous?: Reply): 
     }
   }
   const destination = named ?? task ?? concept?.page
+  if (!named && /\b(experiments|benches)\b/.test(text)) return catalog
   if (destination && (asksForDirections.test(text) || /\b(section|page|activity|module)\b/.test(text))) {
     return directions(destination, page)
   }
@@ -126,7 +128,11 @@ export function answerQuestion(question: string, page: Page, previous?: Reply): 
   }
 
   if (/\b(start|begin|first activity)\b/.test(text) && !destination) return directions(route[0], page)
-  if (asksAboutTopic.test(text)) return lessonTopic
+  if (model) return directions(model, page)
+  if (asksAboutTopic.test(text)) {
+    if (page === 'overview') return catalog
+    return isModel(page) ? directions(page, page) : lessonTopic
+  }
   if (concept) return { text: concept.text, links: [concept.page] }
   if (destination) return directions(destination, page)
   if (asksAboutWorkbench.test(text)) return catalog

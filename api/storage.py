@@ -5,6 +5,7 @@ import os
 import secrets
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import get_args
 
 from fastapi import HTTPException
 from sqlalchemy import (
@@ -23,9 +24,10 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-from .lesson import Prediction, Submission, evaluate
+from .lesson import Module, Prediction, Submission, evaluate
 
 ROOT = Path(__file__).resolve().parent.parent
+MOTOR_MODULES = frozenset(get_args(Module))
 
 
 class Base(DeclarativeBase):
@@ -111,17 +113,26 @@ def progress(db: Session, learner: Learner) -> dict:
         .where((ranked.c.position <= 12) | (ranked.c.in_group == 1))
         .order_by(ranked.c.position)
     )
-    latest, completed = {}, {}
+    latest, completed, models = {}, {}, {}
     history = []
     total = 0
     for attempt, position, total in rows:
         entry = attempt.public()
-        latest.setdefault(attempt.module, entry)
-        if attempt.passed:
-            completed.setdefault(attempt.module, entry)
+        if attempt.module not in MOTOR_MODULES:
+            models.setdefault(attempt.module, entry)
+        else:
+            latest.setdefault(attempt.module, entry)
+            if attempt.passed:
+                completed.setdefault(attempt.module, entry)
         if position <= 12:
             history.append(entry)
-    return {"latest": latest, "completed": completed, "history": history, "total": total}
+    return {
+        "latest": latest,
+        "completed": completed,
+        "models": models,
+        "history": history,
+        "total": total,
+    }
 
 
 def save_attempt(db: Session, learner: Learner, submission: Submission) -> Attempt:
@@ -131,7 +142,10 @@ def save_attempt(db: Session, learner: Learner, submission: Submission) -> Attem
     existing = select(Attempt).where(Attempt.learner_id == learner.id, Attempt.request_id == key)
 
     def replay(attempt: Attempt) -> Attempt:
-        if attempt.inputs != inputs:
+        if (
+            attempt.module != activity.module
+            or type(activity).model_validate(attempt.inputs) != activity
+        ):
             raise HTTPException(409, "This request ID already belongs to a different trial.")
         return attempt
 
