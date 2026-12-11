@@ -224,6 +224,7 @@ footer {
   margin-top: 42px;
   border-top: 1px solid var(--line);
   padding-top: 15px;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
   font-size: 0.7rem;
 }
 .hero {

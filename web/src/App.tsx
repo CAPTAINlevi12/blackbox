@@ -13,12 +13,12 @@ import {
 } from 'lucide-react'
 import { Construct, Explore, Investigate, Lab, WhatIf } from './Activities'
 import Feedback from './Feedback'
+import Optimus from './Optimus'
 import ResultPlot from './ResultPlot'
 import Simulation from './Simulation'
 import { message, modules, post, route } from './lesson'
-import type { Activity, Attempt, Module, Progress, Session, TrialProps } from './lesson'
+import type { Activity, Attempt, Module, Page, Progress, Session, TrialProps } from './lesson'
 
-type Page = 'overview' | Module
 const workspaces = {
   explore: Explore,
   lab: Lab,
@@ -444,6 +444,7 @@ export default function App() {
           BLACKBOX <span>Don’t just learn it. Experience it.</span>
         </footer>
       </main>
+      <Optimus page={page} />
     </div>
   )
 }

@@ -45,6 +45,7 @@ export const modules = {
 } as const
 
 export type Module = keyof typeof modules
+export type Page = 'overview' | Module
 export const route: Module[] = ['explore', 'lab', 'construct', 'what-if', 'investigate']
 export type Part = 'housing' | 'armature' | 'cap'
 export type Slots = [Part | null, Part | null, Part | null]
