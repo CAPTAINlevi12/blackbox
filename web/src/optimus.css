@@ -12,11 +12,32 @@
 .optimus > * {
   pointer-events: auto;
 }
-.optimus .optimus-launcher {
+.optimus-launcher {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  border-radius: 24px;
-  padding-inline: 16px;
-  box-shadow: 0 4px 18px #040b1380;
+  padding: 0 14px 0 0;
+  text-align: left;
+  font-size: .9rem;
+  font-weight: 700;
+  color: #f0f6fb;
+  background: radial-gradient(ellipse at 20% 35%, #29475e, #102333 75%);
+  border: 1px solid #52758c;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #040b1380;
+}
+.optimus-launcher small {
+  display: block;
+  font-size: .71rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+.optimus-launcher:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+.optimus-launcher[aria-expanded='true'] {
+  gap: 6px;
+  padding-inline: 12px;
 }
 .optimus-panel {
   width: min(23rem, calc(100vw - 28px - env(safe-area-inset-right) - env(safe-area-inset-left)));
@@ -38,10 +59,11 @@
   padding: 12px;
 }
 .optimus-header {
-  background: #163344;
+  padding: 3px 12px 3px 4px;
+  gap: 6px;
+  background: linear-gradient(115deg, #213d53, #132b3c 70%);
   border-bottom: 1px solid var(--line);
 }
-.optimus-header > svg,
 .optimus-reply small {
   color: var(--accent);
 }

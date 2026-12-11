@@ -1,16 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Bot, Send, X } from 'lucide-react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { ArrowRight, ChevronDown, Send, X } from 'lucide-react'
 import type { Page } from './lesson'
 import { answerQuestion, pageName, type Reply } from './optimusGuide'
+import PrimeAvatar, { type Gesture } from './PrimeAvatar'
 import './optimus.css'
 
 type Turn = { question: string; reply: Reply }
 const suggestions = ['Where is Explore?', 'What can I do here?', 'How does a DC motor turn?']
 
+function lookAtPointer(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType === 'touch') return
+  const widget = event.currentTarget
+  const bounds = widget.getBoundingClientRect()
+  const yaw = ((event.clientX - bounds.left) / bounds.width - 0.5) * 36
+  const pitch = (0.5 - (event.clientY - bounds.top) / bounds.height) * 20
+  widget.style.setProperty('--prime-yaw', `${yaw.toFixed(1)}deg`)
+  widget.style.setProperty('--prime-pitch', `${pitch.toFixed(1)}deg`)
+}
+
 export default function Optimus({ page }: { page: Page }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
+  const [gesture, setGesture] = useState<Gesture>()
+  const listening = Boolean(draft.trim())
+  const status = gesture === 'nod' ? 'Answer ready' : 'Workbench guide'
   const launcher = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -30,10 +44,17 @@ export default function Optimus({ page }: { page: Page }) {
       { question, reply: answerQuestion(question, page, history.at(-1)?.reply) },
     ])
     setDraft('')
+    setGesture('nod')
     input.current?.focus({ preventScroll: true })
   }
 
+  function greet() {
+    setGesture('wave')
+    setOpen(true)
+  }
+
   function close() {
+    setGesture(undefined)
     setOpen(false)
     launcher.current?.focus({ preventScroll: true })
   }
@@ -41,6 +62,11 @@ export default function Optimus({ page }: { page: Page }) {
   return (
     <div
       className="optimus"
+      onPointerMove={lookAtPointer}
+      onPointerLeave={({ currentTarget }) => {
+        currentTarget.style.removeProperty('--prime-yaw')
+        currentTarget.style.removeProperty('--prime-pitch')
+      }}
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') {
           event.preventDefault()
@@ -56,9 +82,9 @@ export default function Optimus({ page }: { page: Page }) {
           aria-labelledby="optimus-title"
         >
           <header className="optimus-header">
-            <Bot size={26} aria-hidden="true" />
+            <PrimeAvatar key={turns.length} gesture={gesture} listening={listening} />
             <div>
-              <div className="eyebrow">Workbench guide</div>
+              <div className="eyebrow">{listening ? 'Reading along' : status}</div>
               <h2 id="optimus-title">Optimus</h2>
             </div>
             <button type="button" className="optimus-close" aria-label="Close Optimus" onClick={close}>
@@ -101,6 +127,7 @@ export default function Optimus({ page }: { page: Page }) {
                           href={`#${to}`}
                           onClick={(event) => {
                             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+                            setGesture('point')
                             setOpen(false)
                             document.getElementById('main')?.focus({ preventScroll: true })
                             if (to === page) window.scrollTo(0, 0)
@@ -133,7 +160,7 @@ export default function Optimus({ page }: { page: Page }) {
               maxLength={500}
               autoComplete="off"
             />
-            <button type="submit" className="primary" disabled={!draft.trim()} aria-label="Send question">
+            <button type="submit" className="primary" disabled={!listening} aria-label="Send question">
               <Send size={17} aria-hidden="true" />
             </button>
           </form>
@@ -141,15 +168,19 @@ export default function Optimus({ page }: { page: Page }) {
       )}
       <button
         type="button"
-        className="primary optimus-launcher"
+        className="optimus-launcher"
         ref={launcher}
         aria-label={open ? 'Minimize Optimus' : 'Open Optimus'}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? 'optimus-panel' : undefined}
-        onClick={() => open ? close() : setOpen(true)}
+        onClick={open ? close : greet}
+        onAnimationEnd={(event) => {
+          if (event.animationName === 'prime-point') setGesture(undefined)
+        }}
       >
-        <Bot size={21} aria-hidden="true" /> Optimus
+        {open ? <ChevronDown size={18} aria-hidden="true" /> : <PrimeAvatar gesture={gesture} />}
+        <span>Optimus{!open && <small>Ask me</small>}</span>
       </button>
     </div>
   )

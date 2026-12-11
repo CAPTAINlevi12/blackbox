@@ -12,7 +12,7 @@ BLACKBOX is an experiential learning workspace. The first playable lesson follow
 | **What If?** | Adjust the motor voltage or resistor on the 3D bench. The server model drives the preview; submit a prediction to record the trial and curve. Shaft motion on the motor bench is slowed by a factor of 60 so it can be inspected. |
 | **Investigate** | Probe the live supply and current, isolate power, then probe each lead. Cite measurements from the fixed case to explain why the motor stopped. |
 
-Open **Optimus** in the bottom-right corner of any workbench page. Ask “Where is Explore?” for directions and a link, “What can I do here?” for the lesson map, or “How does a DC motor turn?” for a short explanation. Optimus answers in the browser without an API key.
+Open **Optimus**, the miniature 3D robot in the bottom-right corner of any workbench page. It waves hello, looks toward your question as you type, and nods when it answers. Ask “Where is Explore?” for directions and a link, “What can I do here?” for the lesson map, or “How does a DC motor turn?” for a short explanation. Optimus answers in the browser without an API key.
 
 The Three.js workbenches use WebGL 2. Drag the background to orbit, scroll or pinch to zoom, or use the reset and full-screen buttons. With the viewport focused, arrow keys orbit and `+` / `−` zoom. Equivalent lesson controls are available outside the canvas, including tap-to-place assembly and diagnostic probes. Previews do not write notebook entries.
 
