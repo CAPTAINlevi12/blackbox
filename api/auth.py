@@ -283,6 +283,7 @@ def request_link(
 ):
     throttle(db, request, purpose, email=data.email, window=3600, per_ip=30, per_email=5)
     account = db.scalar(select(Account).where(Account.email == data.email))
+    preview = None
     if (purpose == "verify" and account is None) or (purpose == "reset" and account is not None):
         secret = secrets.token_urlsafe(32)
         db.add(
@@ -297,7 +298,13 @@ def request_link(
         db.commit()
         mail = request.app.state.account_mail.for_browser(str(request.base_url))
         tasks.add_task(deliver, mail, data.email, purpose, secret)
-    return {"sent": True, "delivery": request.app.state.account_mail.mode}
+        # A loopback-only preview may return its link directly: there is no inbox.
+        if mail.mode == "file" and loopback(getattr(request.client, "host", None)):
+            preview = f"{mail.origin}/#{purpose}?token={secret}"
+    reply = {"sent": True, "delivery": request.app.state.account_mail.mode}
+    if preview:
+        reply["preview"] = preview
+    return reply
 
 
 def invalid_link():

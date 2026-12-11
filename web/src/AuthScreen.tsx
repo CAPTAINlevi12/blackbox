@@ -117,6 +117,7 @@ export default function AuthScreen({ route }: { route: AccountRoute }) {
   const [remember, setRemember] = useState(false),
     [keep, setKeep] = useState(true)
   const [sent, setSent] = useState<'file' | 'smtp' | null>(null),
+    [preview, setPreview] = useState(''),
     [resetDone, setResetDone] = useState(false)
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -168,14 +169,14 @@ export default function AuthScreen({ route }: { route: AccountRoute }) {
     }
   }
   async function sendLink(signal: AbortSignal) {
-    const reply = await post<{ delivery: 'file' | 'smtp' }>(
+    const reply = await post<{ delivery: 'file' | 'smtp'; preview?: string }>(
       page === 'forgot' ? 'auth/forgot-password' : 'auth/register',
       { email },
       signal,
     )
     if (!signal.aborted) {
       setSent(reply.delivery)
-      if (sent) setNotice('Request received. Check your email for the link.')
+      setPreview(reply.preview ?? '')
     }
   }
   function submit(e: FormEvent) {
@@ -367,19 +368,27 @@ export default function AuthScreen({ route }: { route: AccountRoute }) {
             <>
               <p>
                 If <strong>{email}</strong> is eligible, a{' '}
-                {page === 'forgot' ? 'password reset' : 'verification'} link has been sent. It expires in{' '}
+                {page === 'forgot' ? 'password reset' : 'verification'} link has been{' '}
+                {sent === 'file' ? 'saved on this computer' : 'sent'}. It expires in{' '}
                 {page === 'forgot' ? '30 minutes' : '24 hours'}.
               </p>
               {sent === 'file' && (
                 <div className="auth-note">
                   <Mail size={17} />
                   <p>
-                    <strong>Local email outbox</strong>
+                    <strong>Local preview — no inbox delivery</strong>
                     <br />
-                    Open the latest message for this address in the server’s <code>data/mail/</code>{' '}
-                    folder. This local preview does not send external mail.
+                    This server has no email service configured, so the message was written to{' '}
+                    <code>data/mail/</code> instead of your inbox. Open the saved link below, or
+                    configure SMTP in <code>.env</code> to receive these messages by email.
                   </p>
                 </div>
+              )}
+              {preview && (
+                <a className="auth-primary" href={preview}>
+                  Open saved {page === 'forgot' ? 'reset' : 'verification'} link{' '}
+                  <ArrowRight size={16} />
+                </a>
               )}
               <div className="auth-inline">
                 <button
@@ -396,16 +405,17 @@ export default function AuthScreen({ route }: { route: AccountRoute }) {
                   className="auth-link"
                   onClick={() => {
                     setSent(null)
+                    setPreview('')
                     setNotice('')
                     setError('')
                   }}
                 >
                   Change address
                 </button>
+                <a className="auth-link" href={authHref('sign-in', next)}>
+                  Back to sign in
+                </a>
               </div>
-              <a className="auth-link" href={authHref('sign-in', next)}>
-                Back to sign in
-              </a>
             </>
           ) : (
             <>

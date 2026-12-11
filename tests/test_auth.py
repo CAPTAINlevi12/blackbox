@@ -212,6 +212,33 @@ def test_expiry_purpose_and_revocation(site):
     assert record(c).status_code == 401 and c.post("/api/session").json()["user"] is None
 
 
+def test_loopback_file_delivery_returns_a_clickable_link(site, tmp_path):
+    _, mail = site
+    app = create_app(f"sqlite:///{(tmp_path / 'preview.db').as_posix()}", mail=mail)
+    with TestClient(app, base_url=mail.origin, client=("127.0.0.1", 51234)) as local:
+        reply = local.post("/api/auth/register", json={"email": EMAIL})
+        assert reply.status_code == 202
+        body = reply.json()
+        assert body["delivery"] == "file"
+        assert body["preview"].startswith("http://localhost:8174/#verify?token=")
+        token = body["preview"].rsplit("token=", 1)[1]
+        finished = local.post(
+            "/api/auth/verify",
+            json={"token": token, "name": "Preview learner", "password": PASSWORD},
+        )
+        assert finished.status_code == 201, finished.text
+
+
+def test_smtp_delivery_never_exposes_the_link(tmp_path, monkeypatch):
+    mail = AccountMail("https://learn.example.org", "smtp", tmp_path / "mail")
+    app = create_app(f"sqlite:///{(tmp_path / 'smtp.db').as_posix()}", mail=mail)
+    monkeypatch.setattr(auth, "deliver", lambda *args: None)
+    with TestClient(app, base_url=mail.origin, client=("127.0.0.1", 51234)) as browser:
+        reply = browser.post("/api/auth/register", json={"email": EMAIL})
+        assert reply.status_code == 202
+        assert reply.json() == {"sent": True, "delivery": "smtp"}
+
+
 def test_generic_responses_and_auth_input_redaction(site):
     c, mail = site
     missing = c.post("/api/auth/forgot-password", json={"email": EMAIL})

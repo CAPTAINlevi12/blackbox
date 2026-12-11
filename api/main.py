@@ -10,6 +10,7 @@ from . import auth, feedback, storage
 from .auth import Db
 from .auth_mail import AccountMail
 from .energy import BulbSettings, SolarSettings, bulb_preview, solar_preview
+from .env import load as load_env
 from .guide import MAX_IMAGE_BYTES, MIME_FORMAT, Gemini, GuideUnavailable, prepare_image
 from .lesson import (
     EVIDENCE,
@@ -38,6 +39,9 @@ Learner = Annotated[storage.Learner, Depends(auth.require_learner)]
 def create_app(
     database_url: str | None = None, guide: Gemini | None = None, mail: AccountMail | None = None
 ) -> FastAPI:
+    if database_url is None and guide is None and mail is None:
+        # The live server reads .env; tests and isolated apps pass explicit settings.
+        load_env(storage.ROOT / ".env")
     tutor = guide if guide is not None else Gemini()
 
     @asynccontextmanager
